@@ -215,4 +215,4 @@ Created with passion for Marvel fans.
   <a href="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/">
     🌐 OPEN MCU TRACKER
   </a>
-</p>
+</p> 
