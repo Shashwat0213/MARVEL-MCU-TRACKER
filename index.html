@@ -161,7 +161,7 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
         <div class="header-buttons-box">
             <button type="button" class="top-btn" id="themeBtn">🌙 Dark</button>
             <button type="button" class="top-btn" id="soundBtn">🔊 Sound</button>
-            <button type="button" class="top-btn" id="installBtn" style="display:none; background: #10b981; color: #fff;">⬇️ Install App</button>
+            <a class="top-btn" id="installBtn" href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk" target="_blank" rel="noopener noreferrer" style="display:inline-flex; background: #10b981; color: #fff; text-decoration: none;">⬇️ Install App</a>
             <button type="button" class="reset-btn" id="resetBtn">🔄 Reset</button>
         </div>
 
@@ -797,32 +797,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// PWA INSTALL BUTTON
-let deferredPrompt;
-const installBtn = document.getElementById('installBtn');
-
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredPrompt = e;
-  if (installBtn) installBtn.style.display = 'inline-flex';
-});
-
-if (installBtn) {
-  installBtn.addEventListener('click', async () => {
-    if (!deferredPrompt) {
-      notify("App is already installed or not supported.", "error");
-      return;
-    }
-    deferredPrompt.prompt();
-    await deferredPrompt.userChoice;
-    deferredPrompt = null;
-    installBtn.style.display = 'none';
-  });
-}
-
-window.addEventListener('appinstalled', () => {
-  if (installBtn) installBtn.style.display = 'none';
-});
+// Native Android APK download link is wired directly on #installBtn
 </script>
 
 </body>
