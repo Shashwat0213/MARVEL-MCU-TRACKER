@@ -188,7 +188,7 @@ import {
       let hideDefault = false;
       snap.forEach(d => {
         const t = d.data();
-        if (d.id === '__default_settings__' || t.isConfig) {
+        if (d.id === 'default-settings' || t.isConfig) {
           hideDefault = !!t.hideDefault;
           return;
         }

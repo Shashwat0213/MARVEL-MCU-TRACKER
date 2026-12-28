@@ -571,7 +571,7 @@ if (!auth || !db) {
   }
 
   /* ═══════════ TIMERS (FULL EDIT, CHANGE, DELETE & DEFAULT TOGGLE) ═══════════ */
-  const TIMER_CONFIG_ID = "__default_settings__";
+  const TIMER_CONFIG_ID = "default-settings";
   let defaultCountdownHidden = false;
 
   function updateTimerDatePreview() {
