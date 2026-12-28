@@ -15,10 +15,10 @@
     <img src="https://img.shields.io/badge/LIVE_WEBSITE-OPEN_NOW-E62429?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live Website">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk">
-    <img src="https://img.shields.io/badge/DOWNLOAD_ANDROID_APK-v1.4.1-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK v1.4.1">
+    <img src="https://img.shields.io/badge/DOWNLOAD_ANDROID_APK-v1.5.0-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK v1.5.0">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER/releases/latest">
-    <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.4.1-7C3AED?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release">
+    <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.5.0-7C3AED?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release">
   </a>
 </p>
 
@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.4.1-E62429?style=flat-square" alt="Version 1.4.1">
+  <img src="https://img.shields.io/badge/Version-1.5.0-E62429?style=flat-square" alt="Version 1.5.0">
   <img src="https://img.shields.io/badge/Web-PWA-0EA5E9?style=flat-square" alt="Web PWA">
   <img src="https://img.shields.io/badge/Android-Kotlin_%2B_Compose-3DDC84?style=flat-square" alt="Android Kotlin Compose">
   <img src="https://img.shields.io/badge/Refresh_Rate-90Hz_%2F_120Hz-FBBF24?style=flat-square" alt="90Hz / 120Hz">
@@ -57,7 +57,7 @@ From story-order timelines and live release countdowns to real-time cloud tracki
     <img src="https://img.shields.io/badge/OPEN-WEB_APP-E62429?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Open Web App">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk">
-    <img src="https://img.shields.io/badge/GET_APK-ANDROID_v1.4.1_(~18_MB)-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Get Android APK">
+    <img src="https://img.shields.io/badge/GET_APK-ANDROID_v1.5.0_(~18_MB)-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Get Android APK">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER/releases/latest">
     <img src="https://img.shields.io/badge/VIEW-RELEASE_NOTES-6366F1?style=for-the-badge&logo=rocket&logoColor=white" alt="View Release Notes">
@@ -71,7 +71,7 @@ From story-order timelines and live release countdowns to real-time cloud tracki
 
 ## ✨ Platform Comparison (Web vs Native Android)
 
-| Feature | 🌐 Web App (PWA) | 📱 Native Android (`v1.4.1`) |
+| Feature | 🌐 Web App (PWA) | 📱 Native Android (`v1.5.0`) |
 | --- | :---: | :---: |
 | 7 Hero Themes + Dark / Light Mode + Orbitron Font | ✅ | ✅ |
 | Email / Password + Guest Mode | ✅ | ✅ |
@@ -101,7 +101,7 @@ From story-order timelines and live release countdowns to real-time cloud tracki
 
 ---
 
-## 📱 Native Android App Features (`v1.4.1`)
+## 📱 Native Android App Features (`v1.5.0`)
 
 - **Ultra-Smooth 90Hz / 120Hz Performance** — Built as an optimized **Release APK (~18 MB)** with ART baseline profiles, high-refresh-rate `preferredDisplayModeId`, custom Coil image cache (25% RAM + 150 MB disk), downsampled posters, `@Immutable` models, and memoized filtering.
 - **Built-in MX Player–Style Video Player (`Media3 / ExoPlayer`)** — Immersive fullscreen landscape, **horizontal swipe to seek** with live delta preview, **left vertical swipe brightness**, **right vertical swipe volume + 200% audio boost**, double-tap `-10s / +10s` & Play/Pause, **embedded & external `.srt/.vtt/.ass` subtitles**, dual-audio track switcher, playback speed (`0.5x–2.0x`), aspect ratio (`Fit/Crop/Stretch/16:9`), screen lock, resume position memory, and local phone video picker.
