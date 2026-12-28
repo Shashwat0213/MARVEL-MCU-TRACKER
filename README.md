@@ -133,30 +133,35 @@ Keep your Marvel progress connected.
 
 🧰 TECHNOLOGY STACK
 
-Technology| Purpose
-HTML5| Application structure
-CSS3| Styling and responsive UI
-JavaScript ES6+| Application logic
-Firebase Authentication| User authentication
-Cloud Firestore| Cloud database
-TMDB API| Movie information and media
-Node.js| Backend runtime
-Express.js| Backend API services
-Service Workers| Offline functionality
-Web App Manifest| PWA installation
+| Technology | Purpose |
+| --- | --- |
+| HTML5 | Application structure |
+| CSS3 | Styling and responsive UI |
+| JavaScript ES6+ | Application logic |
+| Firebase Authentication | User authentication |
+| Cloud Firestore | Cloud database |
+| TMDB API | Movie information and media |
+| Node.js | Backend runtime |
+| Express.js | Backend API services |
+| Service Workers | Offline functionality |
+| Web App Manifest | PWA installation |
 
 ---
 
 📂 PROJECT STRUCTURE
 
+```text
 MARVEL-MCU-TRACKER/
 │
 ├── index.html
 ├── manifest.json
 ├── sw.js
 │
+├── apple-touch-icon.png
 ├── mcu_tracker_icon_192x192.png
+├── mcu_tracker_icon_192x192_maskable.png
 ├── mcu_tracker_icon_512x512.png
+├── mcu_tracker_icon_512x512_maskable.png
 │
 ├── css/
 │   ├── style.css
@@ -174,6 +179,7 @@ MARVEL-MCU-TRACKER/
 └── backend/
     ├── package.json
     └── server.js
+```
 
 ---
 

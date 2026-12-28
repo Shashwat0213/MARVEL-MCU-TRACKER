@@ -137,6 +137,15 @@ if (!auth || !db) {
       p.classList.toggle("active", p.dataset.adminPane === tab);
     });
 
+    if (tab !== "add") {
+      const mStatus = $("movieFormStatus");
+      if (mStatus) mStatus.textContent = "";
+    }
+    if (tab !== "timers") {
+      const tStatus = $("timerStatus");
+      if (tStatus) tStatus.textContent = "";
+    }
+
     if (tab === "dashboard") loadDashboard();
     if (tab === "catalog") loadCatalog();
     if (tab === "timers") loadTimers();
@@ -212,21 +221,33 @@ if (!auth || !db) {
   }
 
   /* ═══════════ TMDB SEARCH VIA RENDER ═══════════ */
+  let tmdbFetchSeq = 0;
+
   async function tmdbSearch() {
     const type = ($("tmdbType") && $("tmdbType").value) || "movie";
     const queryText = $("tmdbQuery") ? $("tmdbQuery").value.trim() : "";
     if (!queryText) { adminToast("Type a title to search.", true); return; }
 
     const resultsEl = $("tmdbResults");
+    const seq = ++tmdbFetchSeq;
     if (resultsEl) resultsEl.innerHTML = "<p style='padding:12px;opacity:0.7'>Searching TMDB…</p>";
+
+    const wakeHint = setTimeout(() => {
+      if (seq === tmdbFetchSeq && resultsEl) {
+        resultsEl.innerHTML = "<p style='padding:12px;opacity:0.75'>Still searching… (Render free backend can take ~50s to wake up)</p>";
+      }
+    }, 3500);
 
     try {
       const res = await fetch(`${RENDER_BACKEND_URL}/api/tmdb/search?type=${encodeURIComponent(type)}&query=${encodeURIComponent(queryText)}`, {
-        headers: await authHeaders()
+        headers: await authHeaders(),
+        signal: AbortSignal.timeout(65000)
       });
+      if (seq !== tmdbFetchSeq) return;
       if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Admin login required for TMDB search." : "Server error: " + res.status);
       const data = await res.json();
-      
+      if (seq !== tmdbFetchSeq) return;
+
       const results = (data.results || []).slice(0, 20);
 
       if (!results.length) {
@@ -250,28 +271,45 @@ if (!auth || !db) {
         }).join("");
 
         resultsEl.querySelectorAll(".tmdb-result").forEach(card => {
-          card.addEventListener("click", () => fillFromTmdb(card.dataset.tmdbId, type));
+          card.addEventListener("click", () => fillFromTmdb(card.dataset.tmdbId, type, card));
         });
       }
     } catch (e) {
+      if (seq !== tmdbFetchSeq) return;
       console.error(e);
       adminToast(e.message, true);
       if (resultsEl) resultsEl.innerHTML = "<p style='color:var(--danger);padding:12px'>" + esc(e.message) + "</p>";
+    } finally {
+      clearTimeout(wakeHint);
     }
   }
 
-  async function fillFromTmdb(id, type) {
+  async function fillFromTmdb(id, type, cardEl) {
+    const seq = ++tmdbFetchSeq;
+    const resultsEl = $("tmdbResults");
+    if (resultsEl) resultsEl.querySelectorAll(".tmdb-result").forEach(c => { c.style.opacity = c === cardEl ? "1" : "0.55"; });
+    adminToast("⏳ Loading details from TMDB…");
+
     try {
       const res = await fetch(`${RENDER_BACKEND_URL}/api/tmdb/details/${encodeURIComponent(type)}/${encodeURIComponent(id)}`, {
-        headers: await authHeaders()
+        headers: await authHeaders(),
+        signal: AbortSignal.timeout(65000)
       });
+      if (seq !== tmdbFetchSeq) return;
       if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Admin login required for TMDB." : "Server error: " + res.status);
       const d = await res.json();
+      if (seq !== tmdbFetchSeq) return;
 
       const title = d.title || d.name || "";
       const slug = makeSlug(title, type === "tv" ? "series" : "movie");
       const year = (d.release_date || d.first_air_date || "").slice(0, 4);
-      const trailer = (d.videos && d.videos.results || []).find(v => v.type === "Trailer" && v.site === "YouTube");
+      const videos = (d.videos && d.videos.results) || [];
+      const trailer =
+        videos.find(v => v.type === "Trailer" && v.site === "YouTube") ||
+        videos.find(v => v.type === "Teaser" && v.site === "YouTube");
+      const runtime = type === "tv"
+        ? (Array.isArray(d.episode_run_time) && d.episode_run_time[0] ? d.episode_run_time[0] : "")
+        : (d.runtime || "");
       const cast = ((d.credits && d.credits.cast) || []).slice(0, 10).map(c => c.name).join(", ");
       const genres = (d.genres || []).map(g => g.name).join(", ");
 
@@ -283,6 +321,7 @@ if (!auth || !db) {
       set("mYear", year);
       set("mReleaseDate", d.release_date || d.first_air_date || "");
       set("mRating", (Number(d.vote_average) || 0).toFixed(1));
+      set("mRuntime", runtime);
       set("mPoster", d.poster_path ? "https://image.tmdb.org/t/p/w500" + d.poster_path : "");
       set("mBackdrop", d.backdrop_path ? "https://image.tmdb.org/t/p/w780" + d.backdrop_path : "");
       set("mTrailer", trailer ? "https://www.youtube.com/watch?v=" + trailer.key : "");
@@ -292,8 +331,11 @@ if (!auth || !db) {
 
       adminToast("✓ Auto-filled from TMDB. Review and save.");
     } catch (e) {
+      if (seq !== tmdbFetchSeq) return;
       console.error(e);
       adminToast(e.message, true);
+    } finally {
+      if (resultsEl) resultsEl.querySelectorAll(".tmdb-result").forEach(c => { c.style.opacity = ""; });
     }
   }
 
@@ -309,8 +351,24 @@ if (!auth || !db) {
     const rating = Number.isFinite(rawRating) ? Math.min(10, Math.max(0, rawRating)) : 0;
 
     const rawYear = val("mYear");
-    const parsedYear = rawYear !== "" ? parseInt(rawYear, 10) : null;
-    const year = Number.isFinite(parsedYear) ? parsedYear : null;
+    let year = null;
+    if (rawYear !== "") {
+      const parsedYear = parseInt(rawYear, 10);
+      if (!Number.isFinite(parsedYear) || parsedYear < 1900 || parsedYear > 2100) {
+        throw new Error("Year must be between 1900 and 2100.");
+      }
+      year = parsedYear;
+    }
+
+    const rawRuntime = val("mRuntime");
+    let runtime = null;
+    if (rawRuntime !== "") {
+      const parsedRuntime = parseInt(rawRuntime, 10);
+      if (!Number.isFinite(parsedRuntime) || parsedRuntime < 1 || parsedRuntime > 2000) {
+        throw new Error("Runtime must be between 1 and 2000 minutes.");
+      }
+      runtime = parsedRuntime;
+    }
 
     return {
       id,
@@ -319,6 +377,7 @@ if (!auth || !db) {
       year,
       releaseDate: val("mReleaseDate"),
       rating,
+      runtime,
       phase: val("mPhase") || "MCU",
       importance: val("mImportance") || "Important",
       timelineSlot: parseSlot(val("mSlot")),
@@ -348,6 +407,13 @@ if (!auth || !db) {
         throw new Error('A movie with ID "' + payload.id + '" already exists. Edit it from the Catalog, or change the ID.');
       }
 
+      if (editingMovieId && editingMovieId !== payload.id) {
+        const ok = confirm(
+          `Renaming ID from "${editingMovieId}" to "${payload.id}" will orphan existing users' watched/favorite/dropped progress for "${editingMovieId}". Continue?`
+        );
+        if (!ok) return;
+      }
+
       await setDoc(doc(db, "movies", payload.id), payload, { merge: true });
 
       // If the admin renamed the ID of an existing movie, remove the old doc to prevent orphans
@@ -372,11 +438,12 @@ if (!auth || !db) {
   }
 
   function clearMovieForm() {
-    ["mId","mTitle","mYear","mReleaseDate","mRating","mPhase","mSlot",
+    ["mId","mTitle","mYear","mReleaseDate","mRating","mRuntime","mPhase","mSlot",
      "mPoster","mBackdrop","mTrailer","mDownload","mWatchUrl",
-     "mDescription","mCast","mGenres"].forEach(id => {
+     "mDescription","mCast","mGenres","tmdbQuery"].forEach(id => {
       const el = $(id); if (el) el.value = "";
     });
+    const resultsEl = $("tmdbResults"); if (resultsEl) resultsEl.innerHTML = "";
     const typeEl = $("mType"); if (typeEl) typeEl.value = "movie";
     const impEl = $("mImportance"); if (impEl) impEl.value = "Important";
     const statusEl = $("movieFormStatus"); if (statusEl) statusEl.textContent = "";
@@ -453,7 +520,11 @@ if (!auth || !db) {
     try {
       await requireAdmin();
       const snap = await getDoc(doc(db, "movies", id));
-      if (!snap.exists()) return;
+      if (!snap.exists()) {
+        adminToast("This movie no longer exists.", true);
+        loadCatalog();
+        return;
+      }
       const x = { id: snap.id, ...snap.data() };
       const set = (elId, val) => { const el = $(elId); if (el) el.value = val == null ? "" : val; };
 
@@ -463,6 +534,7 @@ if (!auth || !db) {
       set("mYear", x.year);
       set("mReleaseDate", x.releaseDate);
       set("mRating", x.rating);
+      set("mRuntime", x.runtime);
       set("mPhase", x.phase);
       set("mImportance", x.importance || "Important");
       set("mSlot", x.timelineSlot === 999 ? "" : x.timelineSlot);
@@ -472,8 +544,8 @@ if (!auth || !db) {
       set("mDownload", x.downloadUrl);
       set("mWatchUrl", x.watchUrl);
       set("mDescription", x.description);
-      set("mCast", x.cast);
-      set("mGenres", x.genres);
+      set("mCast", Array.isArray(x.cast) ? x.cast.join(", ") : x.cast);
+      set("mGenres", Array.isArray(x.genres) ? x.genres.join(", ") : x.genres);
 
       editingMovieId = x.id;
       switchAdminTab("add");
@@ -498,42 +570,154 @@ if (!auth || !db) {
     }
   }
 
-  /* ═══════════ TIMERS (FIXED & EDITABLE) ═══════════ */
+  /* ═══════════ TIMERS (FULL EDIT, CHANGE, DELETE & DEFAULT TOGGLE) ═══════════ */
+  const TIMER_CONFIG_ID = "__default_settings__";
+  let defaultCountdownHidden = false;
+
+  function updateTimerDatePreview() {
+    const dateEl = $("timerDate");
+    const previewEl = $("timerDatePreview");
+    if (!previewEl) return;
+    const raw = dateEl ? dateEl.value : "";
+    if (!raw) {
+      previewEl.textContent = "Displayed on homepage in India Time (IST).";
+      return;
+    }
+    const d = new Date(raw);
+    if (!Number.isFinite(d.getTime())) {
+      previewEl.textContent = "Invalid date selected.";
+      return;
+    }
+    const ist = d.toLocaleString("en-IN", {
+      day: "numeric", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata"
+    });
+    previewEl.textContent = `Homepage display (IST): ${ist}`;
+  }
+
+  function updateTimerFormMode(timerTitle) {
+    const saveBtn = $("timerSave");
+    const clearBtn = $("timerClear");
+    const noticeEl = $("timerEditingNotice");
+    if (editingTimerId) {
+      if (saveBtn) saveBtn.textContent = "💾 Update Timer";
+      if (clearBtn) clearBtn.textContent = "✕ Cancel Edit";
+      if (noticeEl) {
+        noticeEl.style.display = "block";
+        noticeEl.textContent = `Editing existing timer: ${timerTitle || editingTimerId} (saving will update this timer)`;
+      }
+    } else {
+      if (saveBtn) saveBtn.textContent = "💾 Save Timer";
+      if (clearBtn) clearBtn.textContent = "🧹 Clear";
+      if (noticeEl) {
+        noticeEl.style.display = "none";
+        noticeEl.textContent = "";
+      }
+    }
+  }
+
   function clearTimerForm() {
     ["timerTitle", "timerDate", "timerPoster", "timerSubtitle"].forEach(id => {
       const el = $(id); if (el) el.value = "";
     });
     const statusEl = $("timerStatus"); if (statusEl) statusEl.textContent = "";
     editingTimerId = null;
+    updateTimerFormMode("");
+    updateTimerDatePreview();
+  }
+
+  function updateDefaultToggleUI() {
+    const btn = $("toggleDefaultTimerBtn");
+    const label = $("defaultTimerStatus");
+    if (label) {
+      label.textContent = defaultCountdownHidden
+        ? "Fallback Doomsday countdown is currently HIDDEN when no custom timers are active."
+        : "Fallback Doomsday countdown is currently SHOWN when no upcoming custom timers exist.";
+    }
+    if (btn) {
+      btn.textContent = defaultCountdownHidden ? "👁️ Show Default Countdown" : "🚫 Hide Default Countdown";
+    }
+  }
+
+  async function toggleDefaultCountdown() {
+    try {
+      await requireAdmin();
+      const nextHidden = !defaultCountdownHidden;
+      await setDoc(doc(db, "timers", TIMER_CONFIG_ID), {
+        isConfig: true,
+        hideDefault: nextHidden,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      defaultCountdownHidden = nextHidden;
+      updateDefaultToggleUI();
+      document.dispatchEvent(new CustomEvent("timers-changed"));
+      adminToast(nextHidden ? "Default countdown hidden" : "Default countdown restored");
+    } catch (e) {
+      console.error(e);
+      adminToast(e.message, true);
+    }
   }
 
   async function loadTimers() {
+    const listEl = $("timerList");
     try {
       await requireAdmin();
       const snap = await getDocs(collection(db, "timers"));
       const timers = [];
-      snap.forEach(d => timers.push({ id: d.id, ...d.data() }));
+      defaultCountdownHidden = false;
+      snap.forEach(d => {
+        const data = d.data();
+        if (d.id === TIMER_CONFIG_ID || data.isConfig) {
+          defaultCountdownHidden = !!data.hideDefault;
+          return;
+        }
+        timers.push({ id: d.id, ...data });
+      });
 
-      const listEl = $("timerList");
+      updateDefaultToggleUI();
       if (!listEl) return;
 
+      const now = Date.now();
+      timers.sort((a, b) => {
+        const ma = a.targetDate ? new Date(a.targetDate).getTime() : Infinity;
+        const mb = b.targetDate ? new Date(b.targetDate).getTime() : Infinity;
+        return ma - mb;
+      });
+
+      const liveTimer = timers.find(t => {
+        const ms = t.targetDate ? new Date(t.targetDate).getTime() : NaN;
+        return Number.isFinite(ms) && ms > now;
+      });
+
       if (!timers.length) {
-        listEl.innerHTML = "<p style='padding:20px;text-align:center;opacity:0.6'>No timers created yet.</p>";
+        listEl.innerHTML = "<p style='padding:20px;text-align:center;opacity:0.6'>No custom timers created yet.</p>";
         return;
       }
 
       listEl.innerHTML = timers.map(t => {
-        const dateStr = t.targetDate ? new Date(t.targetDate).toLocaleString() : "No date";
+        const ms = t.targetDate ? new Date(t.targetDate).getTime() : NaN;
+        const isLive = liveTimer && liveTimer.id === t.id;
+        const isExpired = Number.isFinite(ms) && ms <= now;
+        const badge = isLive
+          ? '<span class="badge badge-published">LIVE</span>'
+          : isExpired
+            ? '<span class="badge badge-draft">EXPIRED</span>'
+            : '<span class="badge badge-user">UPCOMING</span>';
+        const dateStr = Number.isFinite(ms)
+          ? new Date(ms).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }) + " IST"
+          : "No date";
+        const thumbSrc = safeImgUrl(t.poster);
         return `<div class="admin-row">
           <div class="admin-row-content">
+            ${thumbSrc ? `<img class="admin-row-thumb" src="${esc(thumbSrc)}" onerror="this.style.display='none'" alt="">` : ""}
             <div class="admin-row-text">
-              <b>${esc(t.title)}</b>
-              <small>${esc(dateStr)}</small>
+              <b>${esc(t.title || t.id)}</b>
+              <small>${esc(dateStr)} • ${badge}${t.subtitle ? " • " + esc(t.subtitle) : ""}</small>
             </div>
           </div>
           <div class="admin-row-actions">
             <button type="button" data-timer-edit="${esc(t.id)}">✏️ Edit</button>
-            <button type="button" class="danger" data-timer-delete="${esc(t.id)}">🗑️</button>
+            <button type="button" class="danger" data-timer-delete="${esc(t.id)}">🗑️ Delete</button>
           </div>
         </div>`;
       }).join("");
@@ -541,56 +725,70 @@ if (!auth || !db) {
       listEl.querySelectorAll("[data-timer-edit]").forEach(btn => {
         btn.onclick = () => {
           const timer = timers.find(t => t.id === btn.dataset.timerEdit);
-          if (timer) {
-            editingTimerId = timer.id;
-            $("timerTitle").value = timer.title || "";
-            
-            // ⚡ FIX: Proper Date parsing for datetime-local input
-            if (timer.targetDate) {
-              try {
-                const d = new Date(timer.targetDate);
-                // Format: YYYY-MM-DDThh:mm
-                const pad = (n) => String(n).padStart(2, '0');
-                const formatted = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-                $("timerDate").value = formatted;
-              } catch (e) {
+          if (!timer) {
+            adminToast("Timer not found.", true);
+            loadTimers();
+            return;
+          }
+          editingTimerId = timer.id;
+          $("timerTitle").value = timer.title || "";
+
+          if (timer.targetDate) {
+            try {
+              const d = new Date(timer.targetDate);
+              if (Number.isFinite(d.getTime())) {
+                const pad = n => String(n).padStart(2, "0");
+                $("timerDate").value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+              } else {
                 $("timerDate").value = "";
               }
-            } else {
-               $("timerDate").value = "";
+            } catch (e) {
+              $("timerDate").value = "";
             }
-            $("timerPoster").value = timer.poster || "";
-            $("timerSubtitle").value = timer.subtitle || "";
-            
-            adminToast("✓ Timer loaded in form. Edit and save.");
-            $("timerTitle").scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            $("timerDate").value = "";
           }
+          $("timerPoster").value = timer.poster || "";
+          $("timerSubtitle").value = timer.subtitle || "";
+          updateTimerFormMode(timer.title || timer.id);
+          updateTimerDatePreview();
+
+          adminToast("✓ Timer loaded for editing.");
+          $("timerTitle").scrollIntoView({ behavior: "smooth", block: "center" });
         };
       });
 
       listEl.querySelectorAll("[data-timer-delete]").forEach(btn => {
         btn.onclick = async () => {
+          const targetId = btn.dataset.timerDelete;
+          const timer = timers.find(t => t.id === targetId);
+          if (!confirm(`Delete timer "${timer ? timer.title : targetId}"?`)) return;
+          btn.disabled = true;
           try {
             await requireAdmin();
-            if (!confirm("Delete this timer?")) return;
-            await deleteDoc(doc(db, "timers", btn.dataset.timerDelete));
-            if (editingTimerId === btn.dataset.timerDelete) clearTimerForm();
-            loadTimers();
+            await deleteDoc(doc(db, "timers", targetId));
+            if (editingTimerId === targetId) clearTimerForm();
+            await loadTimers();
             document.dispatchEvent(new CustomEvent("timers-changed"));
-            if (window.showToast) window.showToast("✓ Timer deleted");
+            adminToast("🗑️ Timer deleted");
           } catch (e) {
             console.error(e);
+            btn.disabled = false;
             adminToast(e.message, true);
           }
         };
       });
     } catch (e) {
       console.error(e);
+      if (listEl) listEl.innerHTML = `<p style="color:var(--danger);padding:20px">${esc(e.message)}</p>`;
       adminToast(e.message, true);
     }
   }
 
   async function saveTimer() {
+    const statusEl = $("timerStatus");
+    const saveBtn = $("timerSave");
+    if (saveBtn) saveBtn.disabled = true;
     try {
       await requireAdmin();
       const titleEl = $("timerTitle");
@@ -602,7 +800,16 @@ if (!auth || !db) {
       const parsedDate = new Date(date);
       if (!Number.isFinite(parsedDate.getTime())) throw new Error("Please select a valid date and time.");
 
+      const wasEditing = !!editingTimerId;
       const id = editingTimerId || makeSlug(title, "timer");
+      if (!wasEditing) {
+        const existing = await getDoc(doc(db, "timers", id));
+        if (existing.exists()) {
+          const ok = confirm(`A timer named "${title}" already exists. Overwrite it?`);
+          if (!ok) return;
+        }
+      }
+
       const posterEl = $("timerPoster");
       const subtitleEl = $("timerSubtitle");
       const poster = cleanUrl(posterEl ? posterEl.value : "");
@@ -613,23 +820,25 @@ if (!auth || !db) {
         targetDate: parsedDate.toISOString(),
         poster,
         subtitle: subtitleEl ? subtitleEl.value.trim() : "",
+        isConfig: false,
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      const statusEl = $("timerStatus");
-      if (statusEl) { statusEl.textContent = "✓ Timer saved successfully!"; statusEl.style.color = "var(--success)"; }
-      adminToast("✓ Timer saved");
-      
       clearTimerForm();
-      if (statusEl) { statusEl.textContent = "✓ Timer saved successfully!"; statusEl.style.color = "var(--success)"; }
-      
-      loadTimers();
+      if (statusEl) {
+        statusEl.textContent = wasEditing ? "✓ Timer updated successfully!" : "✓ Timer saved successfully!";
+        statusEl.style.color = "var(--success)";
+      }
+      adminToast(wasEditing ? "✓ Timer updated" : "✓ Timer saved");
+
+      await loadTimers();
       document.dispatchEvent(new CustomEvent("timers-changed"));
     } catch (e) {
       console.error(e);
-      const statusEl = $("timerStatus");
       if (statusEl) { statusEl.textContent = e.message; statusEl.style.color = "var(--danger)"; }
       adminToast(e.message, true);
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
     }
   }
 
@@ -821,6 +1030,12 @@ if (!auth || !db) {
 
   const timerClear = $("timerClear");
   if (timerClear) timerClear.addEventListener("click", clearTimerForm);
+
+  const timerDate = $("timerDate");
+  if (timerDate) timerDate.addEventListener("input", updateTimerDatePreview);
+
+  const toggleDefaultBtn = $("toggleDefaultTimerBtn");
+  if (toggleDefaultBtn) toggleDefaultBtn.addEventListener("click", toggleDefaultCountdown);
 
   const userSearch = $("userSearch");
   if (userSearch) userSearch.addEventListener("input", renderUsers);

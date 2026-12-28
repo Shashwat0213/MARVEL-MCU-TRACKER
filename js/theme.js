@@ -179,26 +179,33 @@ import {
   // Admin → Timers: the soonest upcoming timer replaces the default countdown
   async function loadTimerOverride() {
     const db = window.__mcuDb;
+    const section = document.getElementById('doomsdayCountdown');
     if (!db) return;
     try {
       const snap = await getDocs(collection(db, 'timers'));
       const now = Date.now();
       let best = null;
+      let hideDefault = false;
       snap.forEach(d => {
         const t = d.data();
+        if (d.id === '__default_settings__' || t.isConfig) {
+          hideDefault = !!t.hideDefault;
+          return;
+        }
         const ms = t.targetDate ? new Date(t.targetDate).getTime() : NaN;
         if (!Number.isFinite(ms) || ms <= now) return;
         if (!best || ms < best.ms) best = { ms, t };
       });
       if (!best) {
+        if (section) section.style.display = hideDefault ? 'none' : '';
         countdownTarget = DEFAULT_TARGET;
         applyDefaultCountdownMeta();
         return;
       }
 
+      if (section) section.style.display = '';
       countdownTarget = best.ms;
 
-      const section = document.getElementById('doomsdayCountdown');
       if (!section) return;
       const title = String(best.t.title || '').trim();
       const subtitle = String(best.t.subtitle || '').trim();

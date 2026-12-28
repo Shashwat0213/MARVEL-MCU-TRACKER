@@ -29,7 +29,7 @@ body {
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: -40px 0 0 0;
   background-image:
     linear-gradient(var(--grid-line, rgba(0,229,255,.035)) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line, rgba(0,229,255,.035)) 1px, transparent 1px);
@@ -1353,18 +1353,24 @@ footer {
 .watch-modal-btn { background: linear-gradient(135deg, var(--primary, #00e5ff), var(--secondary, #0077ff)); }
 .favorite-modal-btn { background: #18263d; border: 1px solid var(--border, #18345b); }
 
+.movie-modal-content.has-backdrop {
+  background: linear-gradient(145deg, rgba(10,16,28,.88), rgba(5,10,20,.96)), var(--modal-backdrop) center/cover no-repeat;
+}
+
 .movie-modal-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+  position: sticky;
+  top: 0;
+  justify-self: end;
+  grid-column: 1 / -1;
+  margin-bottom: -48px;
   width: 40px;
   height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgba(0,0,0,.7);
-  border: 1px solid rgba(255,255,255,.15);
+  background: rgba(0,0,0,.78);
+  border: 1px solid rgba(255,255,255,.2);
   color: #fff;
   font-size: 20px;
   cursor: pointer;

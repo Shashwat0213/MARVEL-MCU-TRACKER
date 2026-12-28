@@ -4,6 +4,7 @@
 
 /* 1. STARK TECH (Iron Man / Default) */
 :root, body.theme-stark {
+  color-scheme: dark;
   --primary: #fbbf24;
   --secondary: #ef4444;
   --premium-accent: #fbbf24;
@@ -149,8 +150,9 @@ body.theme-spiderverse {
   --danger: #ef4444;
 }
 
-/* LIGHT MODE (Safely overrides all themes) */
+/* LIGHT MODE (Safely overrides backgrounds/text while preserving selected hero accent) */
 body.light-mode {
+  color-scheme: light;
   --bg: #f8fafc;
   --bg-2: #ffffff;
   --card: #ffffff;
@@ -160,11 +162,6 @@ body.light-mode {
   --muted: #475569;
   --border: #cbd5e1;
   --grid-line: rgba(0, 0, 0, 0.05);
-  --primary: #0284c7;
-  --secondary: #2563eb;
-  --premium-accent: #0284c7;
-  --premium-accent2: #38bdf8;
-  --premium-glow: rgba(2, 132, 199, 0.2);
   background-color: #f8fafc;
   color: #0f172a;
 }
@@ -176,7 +173,8 @@ body.light-mode .powered { color: var(--primary); text-shadow: none; }
 body.light-mode .header-buttons-box { background: rgba(255,255,255,0.88); border-color: #cbd5e1; }
 body.light-mode .auth-user { background: #f1f5f9; border-color: #cbd5e1; }
 body.light-mode .auth-logout-btn,
-body.light-mode .top-btn { color: #0f172a; border-color: #cbd5e1; background: rgba(15,23,42,0.04); }
+body.light-mode .top-btn,
+body.light-mode #feedbackBtn { color: #0f172a; border-color: #cbd5e1; background: rgba(15,23,42,0.04); }
 body.light-mode .premium-hero { background: linear-gradient(120deg, #ffffff, #e0f2fe); border-color: #cbd5e1; }
 body.light-mode .premium-hero::after { background: linear-gradient(90deg, rgba(255,255,255,.78), transparent 80%); }
 body.light-mode .hero-title { background: linear-gradient(90deg, #0f172a, var(--primary)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -185,7 +183,7 @@ body.light-mode .hero-kicker { color: var(--primary); }
 body.light-mode .theme-switcher,
 body.light-mode .theme-poster-strip { background: #ffffff; border-color: #cbd5e1; }
 body.light-mode .theme-choice { color: #334155; border-color: #cbd5e1; background: #f8fafc; }
-body.light-mode .theme-choice.active { border-color: var(--primary); color: var(--primary); background: rgba(2,132,199,0.1); }
+body.light-mode .theme-choice.active { border-color: var(--primary); color: var(--primary); background: var(--premium-glow, rgba(2,132,199,0.12)); }
 body.light-mode .v3-card { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 8px 24px rgba(15,23,42,0.06); }
 body.light-mode .v3-greeting p { color: #475569; }
 body.light-mode .v3-mini-stat { background: #f1f5f9; border-color: #e2e8f0; }
@@ -202,9 +200,12 @@ body.light-mode .meta-item { background: #f1f5f9; border-color: #cbd5e1; color: 
 body.light-mode .search-box input { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
 body.light-mode .filter-btn { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
 body.light-mode .filter-btn:hover { color: #0f172a; }
-body.light-mode .filter-btn.active { color: #ffffff; }
+body.light-mode .filter-btn.active { color: #0f172a; }
 body.light-mode .empty-state { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
 body.light-mode .movie-modal-content { background: #ffffff; border-color: #cbd5e1; }
+body.light-mode .movie-modal-content.has-backdrop {
+  background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(248,250,252,.97)), var(--modal-backdrop) center/cover no-repeat;
+}
 body.light-mode .movie-modal-title { color: #0f172a; text-shadow: none; }
 body.light-mode .movie-modal-meta span { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
 body.light-mode .movie-modal-description { color: #334155; }
@@ -213,9 +214,9 @@ body.light-mode .favorite-modal-btn { background: #f1f5f9; color: #0f172a; borde
 body.light-mode .auth-card { background: #ffffff; border-color: #cbd5e1; }
 body.light-mode .auth-card p { color: #475569; }
 body.light-mode .auth-tab { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
-body.light-mode .auth-tab.active { color: #0f172a; background: rgba(2,132,199,0.1); }
+body.light-mode .auth-tab.active { color: #0f172a; background: var(--premium-glow, rgba(2,132,199,0.1)); }
 body.light-mode .auth-field input { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
 body.light-mode .feedback-box { background: #ffffff; border-color: #cbd5e1; }
 body.light-mode .feedback-box h2 { color: #0f172a; }
 body.light-mode .feedback-box textarea { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
-body.light-mode #closeFeedbackBtn { color: #0f172a !important; border-color: #cbd5e1 !important; }
+body.light-mode .feedback-cancel-btn { color: #0f172a; border-color: #cbd5e1; }

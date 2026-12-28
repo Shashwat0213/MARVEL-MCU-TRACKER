@@ -29,6 +29,19 @@ if (!auth || !db) {
   let loadingUid = null;    // uid currently being loaded (avoids duplicate loads)
   let wasSignedIn = false;  // true only after a real sign-in (not on page load)
   let pendingDirty = false; // true if user edited locally before cloud load finished
+  let pendingOps = { watched: {}, favorites: {}, dropped: {} }; // id -> true (add) | false (remove)
+
+  function clearPendingOps() {
+    pendingDirty = false;
+    pendingOps = { watched: {}, favorites: {}, dropped: {} };
+  }
+
+  function recordPendingOp(bucket, movieId, val) {
+    if (auth.currentUser && cloudReadyUid !== auth.currentUser.uid) {
+      pendingDirty = true;
+      pendingOps[bucket][movieId] = !!val;
+    }
+  }
 
   // Load local state (works offline & for guests)
   try {
@@ -103,7 +116,7 @@ if (!auth || !db) {
         updatedAt: serverTimestamp()
       });
 
-      pendingDirty = false;
+      clearPendingOps();
       if (window.setSyncStatus) window.setSyncStatus("synced", "ok");
     } catch (e) {
       console.error("Cloud save failed:", e);
@@ -161,8 +174,22 @@ if (!auth || !db) {
         const cf = data.favorites || {};
         const cd = data.dropped || {};
 
-        if ((localIsGuest && !isLocalEmpty()) || (localIsOwn && pendingDirty)) {
-          // Guest progress or pre-load edits + account progress → keep both
+        if (localIsOwn && pendingDirty) {
+          // Replay explicit pre-load add/remove operations on top of cloud state
+          const mw = { ...cw };
+          const mf = { ...cf };
+          const md = { ...cd };
+          [["watched", mw], ["favorites", mf], ["dropped", md]].forEach(([bucket, target]) => {
+            Object.entries(pendingOps[bucket]).forEach(([id, val]) => {
+              if (val) target[id] = true;
+              else delete target[id];
+            });
+          });
+          Object.keys(mw).forEach(k => { if (mw[k]) delete md[k]; }); // watched beats dropped
+          replaceState(mw, mf, md);
+          needsPush = true;
+        } else if (localIsGuest && !isLocalEmpty()) {
+          // Guest progress + account progress → keep both
           const mw = { ...cw, ...watched };
           const mf = { ...cf, ...favorites };
           const md = { ...cd, ...dropped };
@@ -183,8 +210,9 @@ if (!auth || !db) {
 
       if (needsPush) {
         await saveCloud();
-      } else if (window.setSyncStatus) {
-        window.setSyncStatus("synced", "ok");
+      } else {
+        clearPendingOps();
+        if (window.setSyncStatus) window.setSyncStatus("synced", "ok");
       }
       document.dispatchEvent(new CustomEvent("tracker-updated"));
     } catch (e) {
@@ -202,8 +230,11 @@ if (!auth || !db) {
     if (newVal) {
       watched[movieId] = true;
       delete dropped[movieId]; // Agar dekha hai toh drop list se hatao
+      recordPendingOp("watched", movieId, true);
+      recordPendingOp("dropped", movieId, false);
     } else {
       delete watched[movieId];
+      recordPendingOp("watched", movieId, false);
     }
 
     window.__mcuWatched = watched;
@@ -217,8 +248,10 @@ if (!auth || !db) {
     if (!movieId) return;
     if (favorites[movieId]) {
       delete favorites[movieId];
+      recordPendingOp("favorites", movieId, false);
     } else {
       favorites[movieId] = true;
+      recordPendingOp("favorites", movieId, true);
     }
 
     window.__mcuFavorites = favorites;
@@ -231,9 +264,12 @@ if (!auth || !db) {
     if (!movieId) return;
     if (dropped[movieId]) {
       delete dropped[movieId];
+      recordPendingOp("dropped", movieId, false);
     } else {
       dropped[movieId] = true;
       delete watched[movieId]; // Agar drop kiya hai toh watched se hatao
+      recordPendingOp("dropped", movieId, true);
+      recordPendingOp("watched", movieId, false);
     }
 
     window.__mcuDropped = dropped;
@@ -245,6 +281,11 @@ if (!auth || !db) {
 
   function resetTracker() {
     if (!confirm("Reset all watched, favorites, and dropped? This cannot be undone.")) return;
+    if (auth.currentUser && cloudReadyUid !== auth.currentUser.uid) {
+      Object.keys(watched).forEach(id => recordPendingOp("watched", id, false));
+      Object.keys(favorites).forEach(id => recordPendingOp("favorites", id, false));
+      Object.keys(dropped).forEach(id => recordPendingOp("dropped", id, false));
+    }
     replaceState({}, {}, {});
     saveLocal();
     scheduleCloudSave();
@@ -279,7 +320,7 @@ if (!auth || !db) {
     // so only treat it as a logout if someone was actually signed in.
     cloudReadyUid = null;
     loadingUid = null;
-    pendingDirty = false;
+    clearPendingOps();
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
 
     if (wasSignedIn) {

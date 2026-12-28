@@ -43,7 +43,7 @@
 /* ═══════════ PROFESSIONAL SIGN IN PAGE ═══════════ */
 #loginScreen {
   position: fixed; inset: 0; z-index: 9998;
-  background: url('https://image.tmdb.org/t/p/original/7WsyChQLEftFiDOVTGkv3hFpyyt.jpg') no-repeat center center/cover;
+  background: url('https://image.tmdb.org/t/p/w1280/7WsyChQLEftFiDOVTGkv3hFpyyt.jpg') no-repeat center center/cover;
   display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
 }
 #loginScreen::before {
@@ -82,14 +82,14 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 }
 .powered { display: block; font-size: 0.65rem; letter-spacing: 5px; color: var(--primary, #00e5ff); opacity: 0.9; margin-top: 8px; text-shadow: none; font-weight: 700; }
 .header-buttons-box { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; background: rgba(13, 20, 34, 0.7); padding: 10px 15px; border-radius: 16px; border: 1px solid var(--border); backdrop-filter: blur(10px); }
-.top-btn, .reset-btn, .auth-login-btn, .auth-logout-btn, .auth-admin-btn { padding: 10px 15px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border); transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; background: rgba(255,255,255,0.05); color: var(--text); }
+.top-btn, .reset-btn, .auth-login-btn, .auth-logout-btn, .auth-admin-btn { padding: 10px 15px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border); transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.top-btn, .auth-logout-btn { background: rgba(255,255,255,0.05); color: var(--text); }
 .top-btn:hover { background: rgba(255,255,255,0.1); }
 .reset-btn { background: rgba(255, 61, 0, 0.15); color: #ff3d00; border-color: #ff3d00; }
 .reset-btn:hover { background: #ff3d00; color: #fff; }
 .auth-login-btn { background: var(--primary); color: #000; border: none; }
 .auth-login-btn:hover { filter: brightness(1.2); }
 #installBtn { background: #10b981; color: #fff; border: none; }
-#feedbackBtn { background: rgba(255,255,255,0.05); border: 1px solid var(--border); }
 
 .theme-switcher { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; justify-content: center; }
 .theme-label { font-size: 0.75rem; color: var(--muted); font-weight: 700; margin-right: 5px; }
@@ -105,6 +105,9 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 .feedback-box h2 { color: var(--text, #fff); margin-bottom: 15px; font-family: Orbitron; }
 .feedback-box textarea { width: 100%; height: 120px; padding: 15px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); color: var(--text, #fff); outline: none; margin-bottom: 15px; resize: none; }
 .feedback-box button { width: 100%; padding: 12px; border: none; border-radius: 12px; background: var(--primary); color: #000; font-weight: 800; cursor: pointer; }
+.feedback-box .feedback-cancel-btn { background: transparent; color: var(--text, #fff); border: 1px solid var(--border, #333); margin-top: 10px; }
+.timer-editing-notice { display: none; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--premium-glow, rgba(0,229,255,.12)); border: 1px solid var(--primary, #00e5ff); color: var(--text, #fff); font-size: 0.75rem; font-weight: 700; }
+.timer-hint { margin: 0 0 12px; font-size: 0.72rem; color: var(--muted, #9db4d1); }
 </style>
 </head>
 
@@ -164,7 +167,7 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 
         <div class="header-buttons-box" id="authBar" style="margin-top: 10px;">
             <div class="auth-user" id="authUserBox" style="display: none; align-items: center; gap: 8px;">
-                <span class="auth-avatar" id="authAvatar">S</span>
+                <span class="auth-avatar" id="authAvatar">G</span>
                 <strong id="authUserName">Guest</strong>
                 <button type="button" class="auth-logout-btn" id="authLogoutBtn">Logout</button>
                 <button type="button" class="auth-admin-btn" id="authAdminBtn" style="display:none">🛡️ Admin</button>
@@ -262,7 +265,7 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
                     <h2 id="v3Greeting">Welcome back, Guest ⚡</h2>
                     <p>Your cinematic journey and progress.</p>
                 </div>
-                <div class="v3-avatar" id="v3Avatar">S</div>
+                <div class="v3-avatar" id="v3Avatar">G</div>
             </div>
             <div class="v3-mini-stats">
                 <div class="v3-mini-stat"><strong id="v3Watched">0</strong><span>Watched</span></div>
@@ -364,9 +367,9 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 <div id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
   <div class="feedback-box">
     <h2 id="feedbackTitle">Send Feedback</h2>
-    <textarea id="feedbackText" placeholder="Tell us what you think..." aria-label="Feedback message"></textarea>
+    <textarea id="feedbackText" maxlength="2000" placeholder="Tell us what you think..." aria-label="Feedback message"></textarea>
     <button type="button" id="submitFeedbackBtn">Submit Feedback</button>
-    <button type="button" id="closeFeedbackBtn" style="background: transparent; color: #fff; border: 1px solid #333; margin-top: 10px;">Cancel</button>
+    <button type="button" id="closeFeedbackBtn" class="feedback-cancel-btn">Cancel</button>
   </div>
 </div>
 
@@ -381,16 +384,16 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
                     <p id="adminWhoami">Loading…</p>
                 </div>
             </div>
-            <button class="icon-btn admin-close" id="adminClose">✕</button>
+            <button type="button" class="icon-btn admin-close" id="adminClose" aria-label="Close admin panel">✕</button>
         </header>
 
         <nav class="admin-tabs">
-            <button class="admin-tab active" data-admin-tab="dashboard">📊 Dashboard</button>
-            <button class="admin-tab" data-admin-tab="add">➕ Add Movie</button>
-            <button class="admin-tab" data-admin-tab="catalog">🎬 Catalog</button>
-            <button class="admin-tab" data-admin-tab="timers">⏱️ Timers</button>
-            <button class="admin-tab" data-admin-tab="users">👥 Users</button>
-            <button class="admin-tab" data-admin-tab="feedback">💬 Feedback</button>
+            <button type="button" class="admin-tab active" data-admin-tab="dashboard">📊 Dashboard</button>
+            <button type="button" class="admin-tab" data-admin-tab="add">➕ Add Movie</button>
+            <button type="button" class="admin-tab" data-admin-tab="catalog">🎬 Catalog</button>
+            <button type="button" class="admin-tab" data-admin-tab="timers">⏱️ Timers</button>
+            <button type="button" class="admin-tab" data-admin-tab="users">👥 Users</button>
+            <button type="button" class="admin-tab" data-admin-tab="feedback">💬 Feedback</button>
         </nav>
 
         <div class="admin-pane active" data-admin-pane="dashboard">
@@ -407,9 +410,9 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
             <div class="admin-card tmdb-card">
                 <h3>🔍 TMDB Auto-Fill</h3>
                 <div class="tmdb-search-row">
-                    <select id="tmdbType"><option value="movie">🎬 Movie</option><option value="tv">📺 TV Series</option></select>
-                    <input type="text" id="tmdbQuery" placeholder="Search English title…">
-                    <button class="btn btn-primary" id="tmdbSearch">🔍 Search</button>
+                    <select id="tmdbType" aria-label="TMDB media type"><option value="movie">🎬 Movie</option><option value="tv">📺 TV Series</option></select>
+                    <input type="text" id="tmdbQuery" placeholder="Search English title…" aria-label="TMDB search title">
+                    <button type="button" class="btn btn-primary" id="tmdbSearch">🔍 Search</button>
                 </div>
                 <div class="tmdb-results" id="tmdbResults"></div>
             </div>
@@ -417,28 +420,29 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
             <div class="admin-card">
                 <h3>📝 Movie Details</h3>
                 <div class="form-grid">
-                    <input type="text" id="mId" placeholder="Unique ID (auto)">
-                    <input type="text" id="mTitle" placeholder="Title *">
-                    <select id="mType"><option value="movie">🎬 Movie</option><option value="series">📺 Series</option><option value="special">⭐ Special</option></select>
-                    <input type="number" id="mYear" placeholder="Year">
-                    <input type="date" id="mReleaseDate">
-                    <input type="number" id="mRating" step="0.1" placeholder="Rating 0-10">
-                    <input type="text" id="mPhase" placeholder="Phase">
-                    <select id="mImportance"><option>Must Watch</option><option>Important</option><option>Optional</option></select>
-                    <input type="number" id="mSlot" placeholder="Timeline Slot #">
-                    <input type="text" id="mPoster" placeholder="Poster URL">
-                    <input type="text" id="mBackdrop" placeholder="Backdrop URL">
-                    <input type="text" id="mTrailer" placeholder="🎬 YouTube Trailer URL">
-                    <input type="text" id="mDownload" placeholder="⬇ Download URL">
-                    <input type="text" id="mWatchUrl" placeholder="▶ Watch URL">
-                    <input type="text" id="mCast" placeholder="Cast (comma separated)">
-                    <input type="text" id="mGenres" placeholder="Genres (comma separated)">
+                    <input type="text" id="mId" placeholder="Unique ID (auto)" aria-label="Unique ID">
+                    <input type="text" id="mTitle" placeholder="Title *" aria-label="Title">
+                    <select id="mType" aria-label="Type"><option value="movie">🎬 Movie</option><option value="series">📺 Series</option><option value="special">⭐ Special</option></select>
+                    <input type="number" id="mYear" min="1900" max="2100" placeholder="Year" aria-label="Release year">
+                    <input type="date" id="mReleaseDate" aria-label="Release date">
+                    <input type="number" id="mRating" min="0" max="10" step="0.1" placeholder="Rating 0-10" aria-label="Rating">
+                    <input type="number" id="mRuntime" min="1" max="2000" placeholder="Runtime (min)" aria-label="Runtime in minutes">
+                    <input type="text" id="mPhase" placeholder="Phase" aria-label="Phase">
+                    <select id="mImportance" aria-label="Importance"><option>Must Watch</option><option>Important</option><option>Optional</option></select>
+                    <input type="number" id="mSlot" min="0" placeholder="Timeline Slot #" aria-label="Timeline slot number">
+                    <input type="text" id="mPoster" placeholder="Poster URL" aria-label="Poster URL">
+                    <input type="text" id="mBackdrop" placeholder="Backdrop URL" aria-label="Backdrop URL">
+                    <input type="text" id="mTrailer" placeholder="🎬 YouTube Trailer URL" aria-label="YouTube trailer URL">
+                    <input type="text" id="mDownload" placeholder="⬇ Download URL" aria-label="Download URL">
+                    <input type="text" id="mWatchUrl" placeholder="▶ Watch URL" aria-label="Watch URL">
+                    <input type="text" id="mCast" placeholder="Cast (comma separated)" aria-label="Cast">
+                    <input type="text" id="mGenres" placeholder="Genres (comma separated)" aria-label="Genres">
                 </div>
-                <textarea id="mDescription" placeholder="Description / Overview" rows="4"></textarea>
+                <textarea id="mDescription" placeholder="Description / Overview" rows="4" aria-label="Description"></textarea>
                 <div class="form-actions">
-                    <button class="btn btn-primary" id="movieSavePublish">💾 Save & Publish</button>
-                    <button class="btn btn-secondary" id="movieSaveDraft">📝 Save Draft</button>
-                    <button class="btn btn-ghost" id="movieFormClear">🧹 Clear</button>
+                    <button type="button" class="btn btn-primary" id="movieSavePublish">💾 Save & Publish</button>
+                    <button type="button" class="btn btn-secondary" id="movieSaveDraft">📝 Save Draft</button>
+                    <button type="button" class="btn btn-ghost" id="movieFormClear">🧹 Clear</button>
                 </div>
                 <p class="form-status" id="movieFormStatus"></p>
             </div>
@@ -447,8 +451,8 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
         <div class="admin-pane" data-admin-pane="catalog">
             <div class="admin-card">
                 <div class="catalog-toolbar">
-                    <input type="text" id="catalogSearch" placeholder="🔍 Search catalog…">
-                    <select id="catalogFilter"><option value="all">All</option><option value="published">Published</option><option value="draft">Drafts</option></select>
+                    <input type="text" id="catalogSearch" placeholder="🔍 Search catalog…" aria-label="Search catalog">
+                    <select id="catalogFilter" aria-label="Filter catalog"><option value="all">All</option><option value="published">Published</option><option value="draft">Drafts</option></select>
                 </div>
                 <div id="catalogList" class="catalog-list"></div>
             </div>
@@ -456,25 +460,37 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 
         <div class="admin-pane" data-admin-pane="timers">
             <div class="admin-card">
-                <h3>⏱️ Create Countdown</h3>
+                <h3>⏱️ Create / Edit Countdown</h3>
+                <p class="timer-editing-notice" id="timerEditingNotice"></p>
                 <div class="form-grid">
-                    <input type="text" id="timerTitle" placeholder="Timer Title">
-                    <input type="datetime-local" id="timerDate">
-                    <input type="text" id="timerPoster" placeholder="Poster URL">
-                    <input type="text" id="timerSubtitle" placeholder="Subtitle">
+                    <input type="text" id="timerTitle" placeholder="Timer Title *" aria-label="Timer title">
+                    <input type="datetime-local" id="timerDate" aria-label="Timer target date and time">
+                    <input type="text" id="timerPoster" placeholder="Poster URL" aria-label="Timer poster URL">
+                    <input type="text" id="timerSubtitle" placeholder="Subtitle (e.g. Phase 6)" aria-label="Timer subtitle">
                 </div>
+                <p class="timer-hint" id="timerDatePreview">Displayed on homepage in India Time (IST).</p>
                 <div class="form-actions">
-                    <button class="btn btn-primary" id="timerSave">💾 Save Timer</button>
-                    <button class="btn btn-ghost" id="timerClear">🧹 Clear</button>
+                    <button type="button" class="btn btn-primary" id="timerSave">💾 Save Timer</button>
+                    <button type="button" class="btn btn-ghost" id="timerClear">🧹 Clear</button>
                 </div>
                 <p class="form-status" id="timerStatus"></p>
             </div>
-            <div class="admin-card"><h3>Active Timers</h3><div id="timerList"></div></div>
+            <div class="admin-card">
+                <h3>Active & Existing Timers</h3>
+                <div id="timerList"></div>
+            </div>
+            <div class="admin-card">
+                <h3>⚙️ Default Fallback Countdown</h3>
+                <p class="timer-hint" id="defaultTimerStatus">Fallback Doomsday countdown is currently SHOWN when no upcoming custom timers exist.</p>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" id="toggleDefaultTimerBtn">🚫 Hide Default Countdown</button>
+                </div>
+            </div>
         </div>
 
         <div class="admin-pane" data-admin-pane="users">
             <div class="admin-card">
-                <input type="text" id="userSearch" placeholder="🔍 Search users…" class="search-full">
+                <input type="text" id="userSearch" placeholder="🔍 Search users…" class="search-full" aria-label="Search users">
                 <div id="userList" class="user-list"></div>
             </div>
         </div>
@@ -533,6 +549,20 @@ document.addEventListener("guest-entered", () => {
 document.addEventListener("user-logged-out", () => {
   if (!mcuSessionActive) return;
   mcuSessionActive = false;
+
+  const adminPanel = document.getElementById("adminPanel");
+  if (adminPanel) {
+    adminPanel.classList.remove("open");
+    adminPanel.setAttribute("aria-hidden", "true");
+  }
+  const movieModal = document.getElementById("movieModal");
+  if (movieModal) {
+    movieModal.classList.remove("active");
+    movieModal.setAttribute("aria-hidden", "true");
+  }
+  const feedbackModal = document.getElementById("feedbackModal");
+  if (feedbackModal) feedbackModal.style.display = "none";
+  document.body.style.overflow = "";
 
   const ls = document.getElementById("loginScreen");
   if (!ls) return;
@@ -705,6 +735,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const feedbackInput = document.getElementById('feedbackText');
       const text = feedbackInput ? feedbackInput.value.trim() : "";
       if (!text) { notify("Please write some feedback.", "error"); return; }
+      if (text.length > 2000) { notify("Feedback must be under 2000 characters.", "error"); return; }
 
       submitFeedbackBtn.textContent = "Sending...";
       submitFeedbackBtn.disabled = true;
@@ -714,14 +745,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
       try {
         try {
-          const { collection, addDoc, serverTimestamp } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
           const db = window.__mcuDb;
-          await addDoc(collection(db, "feedbacks"), {
-            message: text,
-            user: window.__mcuUser ? window.__mcuUser.email : "Guest",
-            createdAt: serverTimestamp()
-          });
-          isSavedInDB = true;
+          if (db) {
+            const { collection, addDoc, serverTimestamp } = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+            await addDoc(collection(db, "feedbacks"), {
+              message: text,
+              user: window.__mcuUser ? window.__mcuUser.email : "Guest",
+              createdAt: serverTimestamp()
+            });
+            isSavedInDB = true;
+          }
         } catch (dbError) {
           console.error("DB Error:", dbError);
         }
@@ -736,7 +769,8 @@ document.addEventListener('DOMContentLoaded', () => {
               from_name: "MCU Tracker",
               user_email: window.__mcuUser ? window.__mcuUser.email : "Guest",
               message: text
-            })
+            }),
+            signal: AbortSignal.timeout(10000)
           });
 
           const result = await response.json();

@@ -137,7 +137,7 @@ if (!auth || !db) {
       img.src = safePhoto;
       img.alt = name;
       img.referrerPolicy = "no-referrer";
-      img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%";
+      img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:inherit";
       img.onerror = () => {
         el.textContent = (name.trim().charAt(0) || "G").toUpperCase();
       };
@@ -159,10 +159,11 @@ if (!auth || !db) {
 
     if (v3SaveName) v3SaveName.disabled = true;
     try {
-      if (currentUser) {
-        await updateProfile(currentUser, { displayName: name });
-        await saveUserProfile(currentUser);
-        await updateAuthUI(currentUser);
+      const liveUser = auth.currentUser;
+      if (liveUser) {
+        await updateProfile(liveUser, { displayName: name });
+        await saveUserProfile(liveUser);
+        await updateAuthUI(liveUser);
       } else {
         try { localStorage.setItem(GUEST_NAME_KEY, name); } catch (e) {}
         // Guest label in the header (only while the guest box is showing)
@@ -365,6 +366,7 @@ if (!auth || !db) {
       if (hadUser && typeof window.flushTrackerSave === "function") {
         await window.flushTrackerSave();
       }
+      try { localStorage.removeItem("mcuVisited"); } catch (e) {}
       await signOut(auth);
       window.showToast("✓ Logged out", "ok");
       // Firebase fires onAuthStateChanged(null) automatically when a signed-in user logs out.
@@ -379,7 +381,7 @@ if (!auth || !db) {
   }
 
   /* ═══════════ GUEST MODE LOGIC ═══════════ */
-  function handleGuestLogin() {
+  function enterGuestUI(silent = false) {
     const guestName = getGuestName();
     try { localStorage.setItem("mcuVisited", "true"); } catch (e) {}
 
@@ -401,8 +403,14 @@ if (!auth || !db) {
     refreshProfileCard();
 
     document.dispatchEvent(new CustomEvent("guest-entered"));
-    document.dispatchEvent(new CustomEvent("tracker-updated"));
-    window.showToast("✓ Entered as Guest. Progress saves locally.", "ok");
+    if (!silent) {
+      document.dispatchEvent(new CustomEvent("tracker-updated"));
+      window.showToast("✓ Entered as Guest. Progress saves locally.", "ok");
+    }
+  }
+
+  function handleGuestLogin() {
+    enterGuestUI(false);
   }
 
   /* ═══════════ EVENT BINDINGS ═══════════ */
@@ -460,7 +468,13 @@ if (!auth || !db) {
     if (user) {
       document.dispatchEvent(new CustomEvent("user-logged-in", { detail: { user } }));
     } else {
-      document.dispatchEvent(new CustomEvent("user-logged-out"));
+      let returningGuest = false;
+      try { returningGuest = localStorage.getItem("mcuVisited") === "true"; } catch (e) {}
+      if (returningGuest) {
+        enterGuestUI(true);
+      } else {
+        document.dispatchEvent(new CustomEvent("user-logged-out"));
+      }
     }
   });
 

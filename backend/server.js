@@ -28,6 +28,11 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://shashwat0213.gi
 app.disable('x-powered-by');
 // Required behind Render/reverse proxies so req.ip reflects the real client IP
 app.set('trust proxy', 1);
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  next();
+});
 app.use(cors({
   origin(origin, cb) {
     // no origin = server-to-server / curl; browsers always send one
@@ -51,13 +56,21 @@ async function parseJsonSafe(response) {
 /* ───────── tiny in-memory rate limiter (30 req / min / IP) ───────── */
 const hits = new Map();
 const MAX_TRACKED_IPS = 5000;
+function pruneExpiredHits(now) {
+  for (const [ip, rec] of hits) {
+    if (now > rec.reset) hits.delete(ip);
+  }
+}
 function rateLimit(req, res, next) {
   const ip = req.ip || 'x';
   const now = Date.now();
   let rec = hits.get(ip);
   if (!rec || now > rec.reset) {
     if (!rec && hits.size >= MAX_TRACKED_IPS) {
-      return res.status(429).json({ error: 'Too many requests. Try again shortly.' });
+      pruneExpiredHits(now);
+      if (hits.size >= MAX_TRACKED_IPS) {
+        return res.status(429).json({ error: 'Too many requests. Try again shortly.' });
+      }
     }
     rec = { n: 0, reset: now + 60000 };
   }
@@ -66,10 +79,7 @@ function rateLimit(req, res, next) {
   if (rec.n > 30) return res.status(429).json({ error: 'Too many requests. Try again in a minute.' });
   next();
 }
-setInterval(() => {
-  const now = Date.now();
-  for (const [ip, rec] of hits) if (now > rec.reset) hits.delete(ip);
-}, 60000).unref();
+setInterval(() => pruneExpiredHits(Date.now()), 60000).unref();
 
 /* ───────── verify Firebase ID token → admin only ───────── */
 async function hasFirestoreAdminRole(uid, token) {
@@ -131,8 +141,14 @@ app.get('/', (req, res) => {
 });
 
 app.get('/health', (req, res) => {
-  res.json({ ok: true, hasTmdbKey: Boolean(process.env.TMDB_API_KEY) });
+  res.json({ ok: true });
 });
+
+function sendTmdbError(res, status) {
+  if (status === 404) return res.status(404).json({ error: 'Item not found on TMDB.' });
+  if (status === 429) return res.status(429).json({ error: 'TMDB rate limit reached. Try again shortly.' });
+  return res.status(502).json({ error: 'Failed to fetch data from TMDB.' });
+}
 
 // TMDB Search API (Admin panel isko call karega)
 app.get('/api/tmdb/search', rateLimit, requireAdmin, async (req, res) => {
@@ -148,9 +164,10 @@ app.get('/api/tmdb/search', rateLimit, requireAdmin, async (req, res) => {
 
     const url = `https://api.themoviedb.org/3/search/${type}?api_key=${apiKey}&query=${encodeURIComponent(query)}&language=en-US`;
     const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) return sendTmdbError(res, response.status);
     const data = await parseJsonSafe(response);
     if (!data) return res.status(502).json({ error: 'Invalid response from TMDB.' });
-    res.status(response.ok ? 200 : 502).json(data);
+    res.json(data);
   } catch (error) {
     console.error('Search Error:', error.message);
     res.status(500).json({ error: 'Failed to fetch from TMDB' });
@@ -169,9 +186,10 @@ app.get('/api/tmdb/details/:type/:id', rateLimit, requireAdmin, async (req, res)
 
     const url = `https://api.themoviedb.org/3/${type}/${id}?api_key=${apiKey}&language=en-US&append_to_response=credits,videos`;
     const response = await fetch(url, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) return sendTmdbError(res, response.status);
     const data = await parseJsonSafe(response);
     if (!data) return res.status(502).json({ error: 'Invalid response from TMDB.' });
-    res.status(response.ok ? 200 : 502).json(data);
+    res.json(data);
   } catch (error) {
     console.error('Details Error:', error.message);
     res.status(500).json({ error: 'Failed to fetch details' });

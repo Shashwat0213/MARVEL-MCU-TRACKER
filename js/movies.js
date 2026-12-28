@@ -39,6 +39,16 @@ if (!db) {
     return "https://placehold.co/500x750/0d1422/00e5ff?text=" + encodeURIComponent(title || "MCU");
   }
 
+  function toText(val) {
+    if (Array.isArray(val)) return val.map(v => String(v || "").trim()).filter(Boolean).join(", ");
+    return String(val || "").trim();
+  }
+
+  function toList(val) {
+    if (Array.isArray(val)) return val.map(v => String(v || "").trim()).filter(Boolean);
+    return String(val || "").split(",").map(v => v.trim()).filter(Boolean);
+  }
+
   function parseSlot(val) {
     if (val === null || val === undefined || val === "") return 9999;
     const n = Number(val);
@@ -84,8 +94,8 @@ if (!db) {
       result = result.filter(m =>
         (m.title || "").toLowerCase().includes(q) ||
         (m.description || "").toLowerCase().includes(q) ||
-        (m.cast || "").toLowerCase().includes(q) ||
-        (m.genres || "").toLowerCase().includes(q) ||
+        toText(m.cast).toLowerCase().includes(q) ||
+        toText(m.genres).toLowerCase().includes(q) ||
         (m.phase || "").toLowerCase().includes(q) ||
         String(m.year || "").includes(q)
       );
@@ -144,11 +154,68 @@ if (!db) {
   }
 
   /* ═══════════ RENDER ═══════════ */
-  function renderMovies() {
+  function syncCardState(li, movieId) {
+    const isWatched = !!(window.__mcuWatched || {})[movieId];
+    const isFavorite = !!(window.__mcuFavorites || {})[movieId];
+    const isDropped = !!(window.__mcuDropped || {})[movieId];
+
+    const titleEl = li.querySelector(".movie-title");
+    if (titleEl) {
+      titleEl.style.textDecoration = isWatched ? "line-through" : "";
+      titleEl.style.opacity = isWatched ? "0.6" : "";
+    }
+
+    const favBtn = li.querySelector('[data-action="favorite"]');
+    if (favBtn) {
+      favBtn.classList.toggle("active", isFavorite);
+      favBtn.textContent = isFavorite ? "❤️" : "♡";
+      favBtn.title = isFavorite ? "Remove from Favorites" : "Add to Favorites";
+    }
+
+    const dropBtn = li.querySelector('[data-action="dropped"]');
+    if (dropBtn) {
+      dropBtn.classList.toggle("active", isDropped);
+      dropBtn.title = isDropped ? "Restore Movie" : "Drop Movie";
+    }
+
+    const cb = li.querySelector('[data-action="watched"]');
+    if (cb) cb.checked = isWatched;
+
+    const watchLabelSpan = li.querySelector(".watch-label span");
+    if (watchLabelSpan) {
+      watchLabelSpan.className = isWatched ? "watched-text" : "";
+      watchLabelSpan.textContent = isWatched ? "Watched" : "Mark as watched";
+    }
+
+    const favInd = li.querySelector(".fav-indicator");
+    if (favInd) favInd.textContent = isFavorite ? "❤️" : "♡";
+  }
+
+  function renderMovies(options) {
     const movieList = $("movieList");
     if (!movieList) return;
 
     const filtered = getFilteredMovies();
+
+    // Fast path: if only tracker state changed and the visible card order is identical,
+    // patch cards in place so animations don't replay and keyboard focus is preserved.
+    if (options && options.inPlace) {
+      const existingCards = movieList.querySelectorAll(".movie-card");
+      if (
+        existingCards.length === filtered.length &&
+        filtered.length > 0 &&
+        filtered.every((m, idx) => existingCards[idx].dataset.movieId === m.id)
+      ) {
+        filtered.forEach((m, idx) => syncCardState(existingCards[idx], m.id));
+        updateStats();
+        return;
+      }
+    }
+
+    // Preserve focus target across full rebuilds
+    const active = document.activeElement;
+    const restoreAction = active && active.dataset ? active.dataset.action : null;
+    const restoreId = active && active.dataset ? active.dataset.id : null;
 
     if (filtered.length === 0) {
       if (loadError && allMovies.length === 0) {
@@ -191,6 +258,9 @@ if (!db) {
       const li = document.createElement("li");
       li.className = "movie-card";
       li.dataset.movieId = movie.id;
+      li.tabIndex = 0;
+      li.setAttribute("role", "button");
+      li.setAttribute("aria-label", `Open details for ${movie.title || movie.id}`);
 
       const fallback = fallbackPoster(movie.title);
       const posterSrc = safeUrl(movie.poster) || fallback;
@@ -207,7 +277,7 @@ if (!db) {
           : "🎬 MOVIE";
       const importanceText = movie.importance ? ` • ${window.escapeHTML(movie.importance).toUpperCase()}` : "";
       const slotNum = parseSlot(movie.timelineSlot);
-      const showSlot = slotNum < 999;
+      const showSlot = slotNum < 9999 && movie.timelineSlot !== 999;
 
       li.innerHTML = `
         <div class="poster-container">
@@ -247,10 +317,16 @@ if (!db) {
       movieList.appendChild(li);
     });
 
+    if (restoreAction && restoreId) {
+      const target = [...movieList.querySelectorAll(`[data-action="${restoreAction}"]`)]
+        .find(el => el.dataset.id === restoreId);
+      if (target) target.focus();
+    }
+
     updateStats();
   }
 
-  /* ═══════════ CLICK HANDLERS ═══════════ */
+  /* ═══════════ CLICK & KEYBOARD HANDLERS ═══════════ */
   document.addEventListener("click", e => {
     const favBtn = e.target.closest('[data-action="favorite"]');
     if (favBtn) {
@@ -268,6 +344,16 @@ if (!db) {
 
     const card = e.target.closest(".movie-card");
     if (card && !e.target.closest("button") && !e.target.closest("input") && !e.target.closest("label")) {
+      const movie = allMovies.find(m => m.id === card.dataset.movieId);
+      if (movie && window.openMovieModal) window.openMovieModal(movie);
+    }
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const card = e.target.closest && e.target.closest(".movie-card");
+    if (card && e.target === card) {
+      e.preventDefault();
       const movie = allMovies.find(m => m.id === card.dataset.movieId);
       if (movie && window.openMovieModal) window.openMovieModal(movie);
     }
@@ -292,7 +378,7 @@ if (!db) {
     const droppedCount = allMovies.filter(m => droppedMap[m.id] && !watched[m.id]).length;
     const remaining = Math.max(0, total - done - droppedCount);
     const activeTotal = Math.max(0, total - droppedCount);
-    const percent = activeTotal > 0 ? Math.min(100, Math.round((done / activeTotal) * 100)) : (total > 0 ? 100 : 0);
+    const percent = activeTotal > 0 ? Math.min(100, Math.round((done / activeTotal) * 100)) : 0;
 
     const setText = (id, val) => {
       const el = $(id);
@@ -418,6 +504,7 @@ if (!db) {
     const modal = $("movieModal");
     if (!modal || !movie) return;
 
+    const modalContent = modal.querySelector(".movie-modal-content");
     const poster = $("modalPoster");
     const title = $("modalTitle");
     const meta = $("modalMeta");
@@ -430,6 +517,18 @@ if (!db) {
     const watchBtn = $("modalWatchBtn");
     const favBtn = $("modalFavoriteBtn");
     const dropBtn = $("modalDropBtn");
+
+    if (modalContent) {
+      const backdropUrl = safeUrl(movie.backdrop);
+      if (backdropUrl) {
+        const safeCssUrl = backdropUrl.replace(/["'()\\]/g, "\\$&");
+        modalContent.style.setProperty("--modal-backdrop", `url("${safeCssUrl}")`);
+        modalContent.classList.add("has-backdrop");
+      } else {
+        modalContent.style.removeProperty("--modal-backdrop");
+        modalContent.classList.remove("has-backdrop");
+      }
+    }
 
     if (poster) {
       const fallback = fallbackPoster(movie.title);
@@ -460,18 +559,15 @@ if (!db) {
     if (desc) desc.textContent = movie.description || "Movie details are not available yet.";
     if (genres) {
       genres.innerHTML = "";
-      if (movie.genres) {
-        movie.genres.split(",").forEach(g => {
-          const trimmed = g.trim();
-          if (!trimmed) return;
-          const tag = document.createElement("span");
-          tag.className = "genre-tag";
-          tag.textContent = trimmed;
-          genres.appendChild(tag);
-        });
-      }
+      toList(movie.genres).forEach(trimmed => {
+        const tag = document.createElement("span");
+        tag.className = "genre-tag";
+        tag.textContent = trimmed;
+        genres.appendChild(tag);
+      });
     }
-    if (cast) cast.textContent = movie.cast ? "Cast: " + movie.cast : "";
+    const castText = toText(movie.cast);
+    if (cast) cast.textContent = castText ? "Cast: " + castText : "";
 
     if (trailerBtn) {
       const trailerLink = safeUrl(movie.trailer);
@@ -480,6 +576,7 @@ if (!db) {
         trailerBtn.onclick = () => window.open(trailerLink, "_blank", "noopener,noreferrer");
       } else {
         trailerBtn.style.display = "none";
+        trailerBtn.onclick = null;
       }
     }
     if (watchUrlBtn) {
@@ -490,6 +587,7 @@ if (!db) {
         watchUrlBtn.rel = "noopener noreferrer";
       } else {
         watchUrlBtn.style.display = "none";
+        watchUrlBtn.removeAttribute("href");
       }
     }
     if (downloadBtn) {
@@ -500,6 +598,7 @@ if (!db) {
         downloadBtn.rel = "noopener noreferrer";
       } else {
         downloadBtn.style.display = "none";
+        downloadBtn.removeAttribute("href");
       }
     }
 
@@ -592,7 +691,7 @@ if (!db) {
     document.dispatchEvent(new CustomEvent("movies-loaded"));
   })();
 
-  document.addEventListener("tracker-updated", renderMovies);
+  document.addEventListener("tracker-updated", () => renderMovies({ inPlace: true }));
   document.addEventListener("movies-changed", () => window.MCU.reloadMovies());
 
   console.log("✅ Movies module loaded (No hardcoded data)");

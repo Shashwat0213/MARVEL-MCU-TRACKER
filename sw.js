@@ -2,9 +2,10 @@
    MCU TRACKER — SERVICE WORKER (Proper PWA Caching)
    ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'mcu-tracker-v8';
-const THIRD_PARTY_CACHE = 'mcu-tracker-external-v1';
-const MAX_THIRD_PARTY_ENTRIES = 150;
+const CACHE_NAME = 'mcu-tracker-v9';
+const SDK_CACHE = 'mcu-tracker-sdk-v1';
+const IMAGE_CACHE = 'mcu-tracker-images-v1';
+const MAX_IMAGE_ENTRIES = 150;
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -45,6 +46,14 @@ function isNetworkOnly(url) {
   );
 }
 
+function isSdkOrFont(url) {
+  return (
+    url.hostname === "www.gstatic.com" ||
+    url.hostname === "fonts.googleapis.com" ||
+    url.hostname === "fonts.gstatic.com"
+  );
+}
+
 async function trimCache(cacheName, maxItems) {
   try {
     const cache = await caches.open(cacheName);
@@ -75,11 +84,12 @@ self.addEventListener("install", function (event) {
 });
 
 self.addEventListener("activate", function (event) {
+  const validCaches = new Set([CACHE_NAME, SDK_CACHE, IMAGE_CACHE]);
   event.waitUntil(
     caches.keys().then(function (cacheNames) {
       return Promise.all(
         cacheNames.map(function (name) {
-          if (name !== CACHE_NAME && name !== THIRD_PARTY_CACHE) return caches.delete(name);
+          if (!validCaches.has(name)) return caches.delete(name);
         })
       );
     }).then(function () {
@@ -104,15 +114,13 @@ self.addEventListener("fetch", function (event) {
           if (response.ok && response.status === 200) {
             const responseClone = response.clone();
             caches.open(CACHE_NAME).then(function (cache) {
-              cache.put(request, responseClone);
+              cache.put("./index.html", responseClone);
             }).catch(function () {});
           }
           return response;
         })
         .catch(function () {
-          return caches.match(request).then(function (cached) {
-            return cached || caches.match("./index.html");
-          });
+          return caches.match("./index.html");
         })
     );
     return;
@@ -139,15 +147,34 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  // Third-party files (Firebase SDK modules, Google Fonts, images): cache first with size cap
+  // Keep Firebase SDK modules and Google Fonts in a dedicated cache so image
+  // eviction can never break offline startup.
+  if (isSdkOrFont(url)) {
+    event.respondWith(
+      caches.open(SDK_CACHE).then(function (cache) {
+        return cache.match(request).then(function (cached) {
+          if (cached) return cached;
+          return fetch(request).then(function (response) {
+            if (response.status === 200) {
+              cache.put(request, response.clone()).catch(function () {});
+            }
+            return response;
+          });
+        });
+      })
+    );
+    return;
+  }
+
+  // External images / posters: cache first with bounded size
   event.respondWith(
-    caches.open(THIRD_PARTY_CACHE).then(function (cache) {
+    caches.open(IMAGE_CACHE).then(function (cache) {
       return cache.match(request).then(function (cached) {
         if (cached) return cached;
         return fetch(request).then(function (response) {
           if (response.status === 200) {
             cache.put(request, response.clone()).then(function () {
-              trimCache(THIRD_PARTY_CACHE, MAX_THIRD_PARTY_ENTRIES);
+              trimCache(IMAGE_CACHE, MAX_IMAGE_ENTRIES);
             }).catch(function () {});
           }
           return response;
