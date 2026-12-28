@@ -15,10 +15,10 @@
     <img src="https://img.shields.io/badge/LIVE_WEBSITE-OPEN_NOW-E62429?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live Website">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk">
-    <img src="https://img.shields.io/badge/DOWNLOAD_ANDROID_APK-v1.2.0-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK v1.2.0">
+    <img src="https://img.shields.io/badge/DOWNLOAD_ANDROID_APK-v1.3.0-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK v1.3.0">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER/releases/latest">
-    <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.2.0-7C3AED?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release">
+    <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.3.0-7C3AED?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release">
   </a>
 </p>
 
@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.2.0-E62429?style=flat-square" alt="Version 1.2.0">
+  <img src="https://img.shields.io/badge/Version-1.3.0-E62429?style=flat-square" alt="Version 1.3.0">
   <img src="https://img.shields.io/badge/Web-PWA-0EA5E9?style=flat-square" alt="Web PWA">
   <img src="https://img.shields.io/badge/Android-Kotlin_%2B_Compose-3DDC84?style=flat-square" alt="Android Kotlin Compose">
   <img src="https://img.shields.io/badge/Refresh_Rate-90Hz_%2F_120Hz-FBBF24?style=flat-square" alt="90Hz / 120Hz">
@@ -57,7 +57,7 @@ From story-order timelines and live release countdowns to real-time cloud tracki
     <img src="https://img.shields.io/badge/OPEN-WEB_APP-E62429?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Open Web App">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk">
-    <img src="https://img.shields.io/badge/GET_APK-ANDROID_v1.2.0_(~17_MB)-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Get Android APK">
+    <img src="https://img.shields.io/badge/GET_APK-ANDROID_v1.3.0_(~17_MB)-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Get Android APK">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER/releases/latest">
     <img src="https://img.shields.io/badge/VIEW-RELEASE_NOTES-6366F1?style=for-the-badge&logo=rocket&logoColor=white" alt="View Release Notes">
@@ -71,7 +71,7 @@ From story-order timelines and live release countdowns to real-time cloud tracki
 
 ## ✨ Platform Comparison (Web vs Native Android)
 
-| Feature | 🌐 Web App (PWA) | 📱 Native Android (`v1.2.0`) |
+| Feature | 🌐 Web App (PWA) | 📱 Native Android (`v1.3.0`) |
 | --- | :---: | :---: |
 | 7 Hero Themes + Dark / Light Mode + Orbitron Font | ✅ | ✅ |
 | Email / Password + Guest Mode | ✅ | ✅ |
@@ -79,7 +79,9 @@ From story-order timelines and live release countdowns to real-time cloud tracki
 | Real-Time Two-Way Sync + Offline Cache | ✅ | ✅ SQLite Persistence |
 | 90Hz / 120Hz High-Refresh Optimized Scrolling | ✅ | ✅ Release APK + ART Profile |
 | Bottom Navigation (Home · Catalog · Downloads · Settings) | — | ✅ |
-| In-App Browser + `DownloadManager` + Live Progress Tab | — | ✅ |
+| Fast 4x Resumable Downloader + Pause / Resume / Speed / ETA | — | ✅ |
+| Trailers in Native YouTube App | — | ✅ |
+| In-App "Update Now" OTA Checker & Installer | — | ✅ |
 | Notifications (Downloads, New Movies, Timer Updates) | — | ✅ |
 | Haptic Feedback, Share Sheet & Scroll-to-Top FAB | — | ✅ |
 | 6-Tab Master Admin Control Center + TMDB Auto-Fill | ✅ | ✅ |
@@ -98,16 +100,17 @@ From story-order timelines and live release countdowns to real-time cloud tracki
 
 ---
 
-## 📱 Native Android App Features (`v1.2.0`)
+## 📱 Native Android App Features (`v1.3.0`)
 
 - **Ultra-Smooth 90Hz / 120Hz Performance** — Built as an optimized **Release APK (~17 MB)** with ART baseline profiles, high-refresh-rate `preferredDisplayModeId`, custom Coil image cache (25% RAM + 150 MB disk), downsampled posters, `@Immutable` models, and memoized filtering.
 - **Same Iconic Design + Native Feel** — Preserves the website's `Orbitron` font, exact theme palettes, glowing accents, countdown card, and visual identity with a clean **4-tab native bottom navigation bar**:
   - **Home** — Hero card, live IST countdown, V3 Dashboard, Recommended Next, 7-theme switcher & poster strip.
   - **Catalog** — Fast 2-column grid, search, filter chips, sort dropdown, pull-to-refresh & **Scroll-to-Top FAB**.
-  - **Downloads** — Dedicated in-app **Downloads Manager** with live active badge, progress bar (`%`), MB downloaded / total, cancel/remove, and tap-to-open completed files.
-  - **Settings** — Account card, Sync / Logout, Master Admin button (admins only), Notifications toggle (Android 13+ permission), Sound Effects, Light Mode, Hero Themes, Feedback, Clear Cache (with live size), Reset Tracker & App Version.
+  - **Downloads** — High-speed **4x parallel resumable downloader** with live active badge, `MB/s` speed, ETA, progress bar (`%`), real **Pause / Resume / Retry / Cancel** controls, foreground notification actions, and tap-to-open completed files.
+  - **Settings** — Account card, Sync / Logout, **Check for Updates** (OTA), Master Admin button (admins only), Notifications toggle (Android 13+ permission), Sound Effects, Light Mode, Hero Themes, Feedback, Clear Cache (with live size), Reset Tracker & App Version.
+- **In-App "Update Now" OTA Auto-Updater** — Automatically detects new GitHub releases on launch (and manually in Settings), shows release notes, downloads the APK at full speed, and launches Android's native installer in-place.
+- **Native YouTube Trailers** — Trailer links launch directly in the **original YouTube app** (with browser fallback), while Watch & Download links stay inside the in-app WebView browser.
 - **Native Google Login & Two-Way Sync** — Android **Credential Manager + Firebase Auth SDK** connects to the exact same Firebase project and UID as the website. Real-time Firestore `addSnapshotListener` syncs ticks instantly both ways, with SQLite offline persistence and automatic reconnect sync.
-- **In-App Movie Browser & Downloads** — Trailer, Watch Now & Download links open inside an **in-app WebView browser** (Back, Reload, Close, progress bar, cookies, User-Agent, redirects) powered by Android **`DownloadManager`** with live progress + **"Download completed! Tap to open file"** notification.
 - **Smart Alerts & Native Polish** — Notifications for completed downloads, newly published movies & countdown updates (plus FCM topic `mcu-updates` client support), haptic feedback, native **Share Movie** sheet, Android 12+ SplashScreen, live offline banner, crisp high-res adaptive icon, and full Back-button navigation history.
 
 ---
@@ -130,7 +133,7 @@ Accessible only to authorized admin accounts across **6 dedicated tabs**:
 | Layer | Technologies |
 | --- | --- |
 | **Web Frontend** | HTML5, CSS3, JavaScript (ES6+), Orbitron Typography, PWA Service Worker |
-| **Android App** | Kotlin 2.0.21, Jetpack Compose (Material 3), Coil, OkHttp, Credential Manager, WebView, DownloadManager |
+| **Android App** | Kotlin 2.0.21, Jetpack Compose (Material 3), Coil, OkHttp 4x Resumable Downloader, Credential Manager, WebView, OTA Updater |
 | **Auth & Database** | Firebase Authentication (Email + Google), Cloud Firestore (Real-Time + Offline Persistence), FCM |
 | **Backend Proxy** | Node.js, Express.js (hosted on Render), TMDB API |
 | **CI / CD** | GitHub Pages (Web), GitHub Actions (Automated Android Release APK Signing & Publishing) |
