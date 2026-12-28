@@ -244,7 +244,11 @@ if (!auth || !db) {
         signal: AbortSignal.timeout(65000)
       });
       if (seq !== tmdbFetchSeq) return;
-      if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Admin login required for TMDB search." : "Server error: " + res.status);
+      if (!res.ok) {
+        let serverMsg = "";
+        try { const errJson = await res.json(); serverMsg = errJson && errJson.error ? errJson.error : ""; } catch (e) {}
+        throw new Error(serverMsg || (res.status === 401 || res.status === 403 ? "Admin login required for TMDB search." : "Server error: " + res.status));
+      }
       const data = await res.json();
       if (seq !== tmdbFetchSeq) return;
 
@@ -296,7 +300,11 @@ if (!auth || !db) {
         signal: AbortSignal.timeout(65000)
       });
       if (seq !== tmdbFetchSeq) return;
-      if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Admin login required for TMDB." : "Server error: " + res.status);
+      if (!res.ok) {
+        let serverMsg = "";
+        try { const errJson = await res.json(); serverMsg = errJson && errJson.error ? errJson.error : ""; } catch (e) {}
+        throw new Error(serverMsg || (res.status === 401 || res.status === 403 ? "Admin login required for TMDB." : "Server error: " + res.status));
+      }
       const d = await res.json();
       if (seq !== tmdbFetchSeq) return;
 

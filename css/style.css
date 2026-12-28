@@ -80,7 +80,7 @@ ul, ol {
   color: var(--bg, #05070d);
 }
 
-::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: var(--bg, #05070d); }
 ::-webkit-scrollbar-thumb {
   background: var(--primary, #00e5ff);
@@ -1480,6 +1480,11 @@ footer {
   border: 1px solid var(--border, #18345b);
   margin-bottom: 20px;
   overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.admin-tabs::-webkit-scrollbar {
+  height: 4px;
 }
 
 .admin-tab {
@@ -1606,6 +1611,10 @@ footer {
   margin-top: 14px;
   max-height: 400px;
   overflow-y: auto;
+}
+
+.tmdb-results > p {
+  grid-column: 1 / -1;
 }
 
 .tmdb-result {

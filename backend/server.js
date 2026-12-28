@@ -22,8 +22,21 @@ const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || 'marvel-mcu-track
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'mcutrackersupport@gmail.com').toLowerCase();
 
 // Comma separated list, e.g. https://shashwat0213.github.io
+// Normalize each entry to its pure origin so trailing slashes, paths, or quotes never break CORS.
+function normalizeOrigin(value) {
+  const cleaned = String(value || '').trim().replace(/^['"]|['"]$/g, '');
+  if (!cleaned) return '';
+  try {
+    return new URL(cleaned).origin.toLowerCase();
+  } catch (e) {
+    return cleaned.replace(/\/+$/, '').toLowerCase();
+  }
+}
+
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://shashwat0213.github.io')
-  .split(',').map(s => s.trim()).filter(Boolean);
+  .split(',')
+  .map(normalizeOrigin)
+  .filter(Boolean);
 
 app.disable('x-powered-by');
 // Required behind Render/reverse proxies so req.ip reflects the real client IP
@@ -36,11 +49,14 @@ app.use((req, res, next) => {
 app.use(cors({
   origin(origin, cb) {
     // no origin = server-to-server / curl; browsers always send one
-    if (!origin || ALLOWED_ORIGINS.includes(origin)) return cb(null, true);
+    if (!origin) return cb(null, true);
+    const normalized = normalizeOrigin(origin);
+    if (ALLOWED_ORIGINS.includes(normalized)) return cb(null, true);
+    console.warn(`CORS blocked origin: ${origin} (allowed: ${ALLOWED_ORIGINS.join(', ')})`);
     return cb(new Error('Not allowed by CORS'));
   },
   allowedHeaders: ['Content-Type', 'Authorization'],
-  methods: ['GET']
+  methods: ['GET', 'OPTIONS']
 }));
 
 /* ───────── helpers ───────── */
