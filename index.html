@@ -7,6 +7,7 @@
 <title>Marvel Cinematic Universe Tracker</title>
 
 <link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,7 +21,7 @@
 <link rel="stylesheet" href="css/animations.css">
 
 <style>
-/* ═══════════ 1.5 SECOND CSS LOADING ANIMATION ═══════════ */
+/* ═══════════ LOADING ANIMATION ═══════════ */
 #mcuLoader {
   position: fixed; inset: 0; z-index: 999999;
   background: #050810; display: flex; flex-direction: column;
@@ -41,7 +42,7 @@
 
 /* ═══════════ PROFESSIONAL SIGN IN PAGE ═══════════ */
 #loginScreen {
-  position: fixed; inset: 0; z-index: 99998;
+  position: fixed; inset: 0; z-index: 9998;
   background: url('https://image.tmdb.org/t/p/original/7WsyChQLEftFiDOVTGkv3hFpyyt.jpg') no-repeat center center/cover;
   display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
 }
@@ -59,25 +60,27 @@
 .login-box p { color: #9ca3af; font-size: 0.9rem; margin-bottom: 30px; }
 .login-input-group { display: flex; flex-direction: column; gap: 15px; margin-bottom: 25px; }
 .login-input-group input { width: 100%; padding: 15px; border-radius: 12px; background: rgba(0,0,0,0.4); border: 1px solid #374151; color: #fff; outline: none; font-size: 0.95rem; transition: 0.2s; }
-.login-input-group input:focus { border-color: #00e5ff; box-shadow: 0 0 0 3px rgba(0,229,255,0.1); }
+.login-input-group input:focus { border-color: var(--primary, #00e5ff); box-shadow: 0 0 0 3px var(--premium-glow, rgba(0,229,255,0.1)); }
 .btn-auth-main { width: 100%; padding: 15px; border-radius: 12px; border: none; background: linear-gradient(135deg, #00e5ff, #0077ff); color: #000; font-weight: 800; font-size: 1rem; cursor: pointer; transition: 0.2s; margin-bottom: 15px; }
 .btn-auth-main:hover { filter: brightness(1.1); transform: translateY(-1px); }
 .btn-auth-google { width: 100%; padding: 15px; border-radius: 12px; border: 1px solid #374151; background: #fff; color: #333; font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; transition: 0.2s; margin-bottom: 15px; }
 .btn-auth-google:hover { background: #f3f4f6; }
 .btn-auth-guest { width: 100%; padding: 15px; border-radius: 12px; border: none; background: transparent; color: #9ca3af; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: 0.2s; }
 .btn-auth-guest:hover { color: #fff; background: rgba(255,255,255,0.05); }
+.btn-auth-link { background: none; border: none; color: #38bdf8; font-size: 0.85rem; font-weight: 600; cursor: pointer; margin: 4px 0 10px; text-decoration: underline; }
+.btn-auth-link:hover { color: #7dd3fc; }
 .auth-divider { display: flex; align-items: center; color: #6b7280; margin: 20px 0; font-size: 0.8rem; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-bottom: 1px solid #374151; margin: 0 10px; }
 
-/* ═══════════ HEADER (RESPONSIVE & GLOW) ═══════════ */
+/* ═══════════ HEADER (RESPONSIVE & THEME-AWARE GLOW) ═══════════ */
 header { display: flex; flex-direction: column; align-items: center; gap: 15px; padding: 20px; margin-bottom: 25px; text-align: center; }
 .logo { 
   font-family: 'Orbitron', sans-serif; font-size: clamp(1.2rem, 6vw, 2.2rem);
-  font-weight: 900; color: #fff; letter-spacing: 1px; text-transform: uppercase; margin: 0;
-  text-shadow: 0 0 10px #00e5ff, 0 0 20px #00e5ff, 0 0 40px #00e5ff; 
+  font-weight: 900; color: var(--text, #fff); letter-spacing: 1px; text-transform: uppercase; margin: 0;
+  text-shadow: 0 0 10px var(--primary, #00e5ff), 0 0 24px var(--premium-glow, rgba(0,229,255,.5));
   line-height: 1.2; white-space: normal; max-width: 100%; word-break: break-word;
 }
-.powered { display: block; font-size: 0.65rem; letter-spacing: 5px; color: #00e5ff; opacity: 0.9; margin-top: 8px; text-shadow: none; font-weight: 700; }
+.powered { display: block; font-size: 0.65rem; letter-spacing: 5px; color: var(--primary, #00e5ff); opacity: 0.9; margin-top: 8px; text-shadow: none; font-weight: 700; }
 .header-buttons-box { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; background: rgba(13, 20, 34, 0.7); padding: 10px 15px; border-radius: 16px; border: 1px solid var(--border); backdrop-filter: blur(10px); }
 .top-btn, .reset-btn, .auth-login-btn, .auth-logout-btn, .auth-admin-btn { padding: 10px 15px; border-radius: 10px; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border); transition: all 0.2s ease; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; background: rgba(255,255,255,0.05); color: var(--text); }
 .top-btn:hover { background: rgba(255,255,255,0.1); }
@@ -90,8 +93,8 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 
 .theme-switcher { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; justify-content: center; }
 .theme-label { font-size: 0.75rem; color: var(--muted); font-weight: 700; margin-right: 5px; }
-.theme-choice { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 10px; color: #9db4d1; font-size: 0.7rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease; }
-.theme-choice.active { border-color: var(--primary); color: var(--primary); background: rgba(0, 229, 255, 0.1); }
+.theme-choice { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 8px 12px; border-radius: 10px; color: var(--muted, #9db4d1); font-size: 0.7rem; font-weight: 700; cursor: pointer; transition: all 0.2s ease; }
+.theme-choice.active { border-color: var(--primary); color: var(--primary); background: var(--premium-glow, rgba(0, 229, 255, 0.1)); }
 
 .drop-btn { position: absolute; top: 55px; right: 10px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(0,0,0,.7); color: #fff; border: 1px solid rgba(255,255,255,.15); font-size: 16px; z-index: 3; transition: all .25s ease; }
 .drop-btn:hover { transform: scale(1.12); background: rgba(255,61,0,.8); }
@@ -99,8 +102,8 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 
 #feedbackModal { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(5px); }
 .feedback-box { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 25px; width: 100%; max-width: 400px; }
-.feedback-box h2 { color: #fff; margin-bottom: 15px; font-family: Orbitron; }
-.feedback-box textarea { width: 100%; height: 120px; padding: 15px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); color: #fff; outline: none; margin-bottom: 15px; resize: none; }
+.feedback-box h2 { color: var(--text, #fff); margin-bottom: 15px; font-family: Orbitron; }
+.feedback-box textarea { width: 100%; height: 120px; padding: 15px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); color: var(--text, #fff); outline: none; margin-bottom: 15px; resize: none; }
 .feedback-box button { width: 100%; padding: 12px; border: none; border-radius: 12px; background: var(--primary); color: #000; font-weight: 800; cursor: pointer; }
 </style>
 </head>
@@ -125,22 +128,23 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
     <p>Access your MCU journey across devices.</p>
     
     <div class="login-input-group">
-      <input type="email" id="loginEmail" placeholder="Email Address">
-      <input type="password" id="loginPassword" placeholder="Password">
+      <input type="email" id="loginEmail" placeholder="Email Address" autocomplete="email" aria-label="Email address">
+      <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" aria-label="Password">
     </div>
     
     <div id="loginMessage" role="alert" style="display:none;font-size:0.85rem;margin:-10px 0 15px;"></div>
 
-    <button class="btn-auth-main" id="btnLoginMain">Sign In with Email</button>
+    <button type="button" class="btn-auth-main" id="btnLoginMain">Sign In with Email</button>
+    <button type="button" class="btn-auth-link" id="btnSignupMain">New here? Create an account</button>
     
     <div class="auth-divider">OR</div>
     
-    <button class="btn-auth-google" id="btnGoogleMain">
-      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>
+    <button type="button" class="btn-auth-google" id="btnGoogleMain">
+      <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"></path><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path></svg>
       Continue with Google
     </button>
     
-    <button class="btn-auth-guest" id="btnGuestMain">Continue as Guest</button>
+    <button type="button" class="btn-auth-guest" id="btnGuestMain">Continue as Guest</button>
   </div>
 </div>
 
@@ -152,32 +156,32 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
         <h1 class="logo">⚡ MARVEL MCU TRACKER<span class="powered">POWERED BY SHASHWAT</span></h1>
         
         <div class="header-buttons-box">
-            <button class="top-btn" id="themeBtn">🌙 Dark</button>
-            <button class="top-btn" id="soundBtn">🔊 Sound</button>
-            <button class="top-btn" id="installBtn" style="display:none; background: #10b981; color: #fff;">⬇️ Install App</button>
-            <button class="reset-btn" id="resetBtn">🔄 Reset</button>
+            <button type="button" class="top-btn" id="themeBtn">🌙 Dark</button>
+            <button type="button" class="top-btn" id="soundBtn">🔊 Sound</button>
+            <button type="button" class="top-btn" id="installBtn" style="display:none; background: #10b981; color: #fff;">⬇️ Install App</button>
+            <button type="button" class="reset-btn" id="resetBtn">🔄 Reset</button>
         </div>
 
         <div class="header-buttons-box" id="authBar" style="margin-top: 10px;">
             <div class="auth-user" id="authUserBox" style="display: none; align-items: center; gap: 8px;">
                 <span class="auth-avatar" id="authAvatar">S</span>
                 <strong id="authUserName">Guest</strong>
-                <button class="auth-logout-btn" id="authLogoutBtn">Logout</button>
-                <button class="auth-admin-btn" id="authAdminBtn" style="display:none">🛡️ Admin</button>
+                <button type="button" class="auth-logout-btn" id="authLogoutBtn">Logout</button>
+                <button type="button" class="auth-admin-btn" id="authAdminBtn" style="display:none">🛡️ Admin</button>
             </div>
-            <button class="auth-login-btn" id="authOpenBtn">👤 Login</button>
-            <button class="auth-logout-btn" id="feedbackBtn">💬 Feedback</button>
+            <button type="button" class="auth-login-btn" id="authOpenBtn">👤 Login</button>
+            <button type="button" class="auth-logout-btn" id="feedbackBtn">💬 Feedback</button>
         </div>
     </header>    <!-- HIDDEN AUTH MODAL -->
     <div class="auth-overlay" id="authOverlay" aria-hidden="true">
-        <section class="auth-card" role="dialog" aria-modal="true">
-            <button class="auth-close" id="authCloseBtn" aria-label="Close">×</button>
+        <section class="auth-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+            <button type="button" class="auth-close" id="authCloseBtn" aria-label="Close">×</button>
             <div class="auth-brand">⚡ MCU TRACKER ACCOUNT</div>
             <h2 id="authTitle">Welcome back</h2>
             <p id="authSubtitle">Sign in to keep your MCU journey tied to your account.</p>
             <div class="auth-tabs">
-                <button class="auth-tab active" data-auth-tab="login">Login</button>
-                <button class="auth-tab" data-auth-tab="signup">Create account</button>
+                <button type="button" class="auth-tab active" data-auth-tab="login">Login</button>
+                <button type="button" class="auth-tab" data-auth-tab="signup">Create account</button>
             </div>
             <form class="auth-form" id="authForm">
                 <div class="auth-field" id="authNameField" style="display:none">
@@ -205,14 +209,14 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
         <h2 class="hero-title">Your MCU. Your Timeline.</h2>
         <p class="hero-copy">Track every movie, discover what to watch next, manage favorites, and keep your progress in one cinematic dashboard.</p>
         <div class="hero-actions">
-            <button class="hero-btn primary" id="heroExploreBtn">🎬 Explore Movies</button>
+            <button type="button" class="hero-btn primary" id="heroExploreBtn">🎬 Explore Movies</button>
         </div>
     </section>
 
     <!-- Doomsday Countdown -->
     <section class="doomsday-feature" id="doomsdayCountdown">
         <div class="doomsday-poster-wrap">
-            <img class="doomsday-poster" src="https://images.flickdirect.com/movies/avengers-doomsday/avengers-doomsday-poster.jpg" onerror="this.src='https://image.tmdb.org/t/p/w500/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg';">
+            <img class="doomsday-poster" src="https://images.flickdirect.com/movies/avengers-doomsday/avengers-doomsday-poster.jpg" alt="Avengers: Doomsday poster" onerror="this.onerror=null;this.src='https://image.tmdb.org/t/p/w500/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg';">
         </div>
         <div class="doomsday-content">
             <div class="doomsday-kicker">⚠ PHASE 6 • FINAL STORY TARGET</div>
@@ -231,17 +235,17 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
     <!-- Theme Switcher -->
     <section class="theme-switcher">
         <span class="theme-label">Theme:</span>
-        <button class="theme-choice active" data-hero-theme="stark">🤖 Stark</button>
-        <button class="theme-choice" data-hero-theme="asgard">🌩️ Asgard</button>
-        <button class="theme-choice" data-hero-theme="hulk">💚 Hulk</button>
-        <button class="theme-choice" data-hero-theme="wakanda">🐾 Wakanda</button>
-        <button class="theme-choice" data-hero-theme="sanctum">🪄 Sanctum</button>
-        <button class="theme-choice" data-hero-theme="doomsday">☠️ Doomsday</button>
-        <button class="theme-choice" data-hero-theme="spiderverse">🕷️ Spider-Verse</button>
+        <button type="button" class="theme-choice active" data-hero-theme="stark">🤖 Stark</button>
+        <button type="button" class="theme-choice" data-hero-theme="asgard">🌩️ Asgard</button>
+        <button type="button" class="theme-choice" data-hero-theme="hulk">💚 Hulk</button>
+        <button type="button" class="theme-choice" data-hero-theme="wakanda">🐾 Wakanda</button>
+        <button type="button" class="theme-choice" data-hero-theme="sanctum">🪄 Sanctum</button>
+        <button type="button" class="theme-choice" data-hero-theme="doomsday">☠️ Doomsday</button>
+        <button type="button" class="theme-choice" data-hero-theme="spiderverse">🕷️ Spider-Verse</button>
     </section>
 
     <section class="theme-poster-strip" aria-live="polite">
-        <img id="themePoster" src="https://image.tmdb.org/t/p/w500/r7vmZjiyZw9rpJMQJdXpjgiCOk9.jpg">
+        <img id="themePoster" src="https://image.tmdb.org/t/p/w500/78lPtwv72eTNqFW9COBYI0dWDJa.jpg" alt="Theme poster">
         <div class="theme-poster-info">
             <strong id="themePosterTitle">Stark Tech</strong>
             <span id="themePosterSubtitle">Iron Man • Phase 1</span>
@@ -270,15 +274,15 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
                 <div class="v3-progress-track"><div class="v3-progress-fill" id="v3ProgressFill"></div></div>
             </div>
             <div class="v3-profile-edit">
-                <input id="v3NameInput" maxlength="24" placeholder="Your display name">
-                <button id="v3SaveName">Save</button>
+                <input id="v3NameInput" maxlength="24" placeholder="Your display name" aria-label="Display name">
+                <button type="button" id="v3SaveName">Save</button>
             </div>
         </div>
         
         <div class="v3-card">
             <div class="v3-next-title">RECOMMENDED NEXT</div>
             <div class="v3-next-movie" id="v3NextMovie">
-                <img id="v3NextPoster" src="" onerror="this.style.display='none'">
+                <img id="v3NextPoster" alt="Recommended next movie poster" style="display:none" onerror="this.style.display='none'">
                 <div>
                     <strong id="v3NextTitle">Loading...</strong>
                     <span id="v3NextMeta">Your next unwatched movie</span>
@@ -290,8 +294,8 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
     <!-- Main Panel -->
     <main class="panel" id="movieCatalog">
         <div class="search-box">
-            <span class="search-icon">🔍</span>
-            <input type="text" id="search" placeholder="Search MCU movie..." autocomplete="off">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="text" id="search" placeholder="Search title, cast, genre, phase, year..." autocomplete="off" aria-label="Search MCU catalog">
         </div>
         <section class="stats">
             <div class="stat-card"><div class="stat-icon">🎬</div><span class="stat-number" id="totalMovies">0</span><span class="stat-label">Total</span></div>
@@ -307,15 +311,16 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
             <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
         </section>
         <div class="filter-bar">
-            <button class="filter-btn active" data-filter="all">🎬 All</button>
-            <button class="filter-btn" data-filter="movie">🎬 Movies</button>
-            <button class="filter-btn" data-filter="series">📺 Series</button>
-            <button class="filter-btn" data-filter="watched">✅ Watched</button>
-            <button class="filter-btn" data-filter="unwatched">⏳ Unwatched</button>
-            <button class="filter-btn" data-filter="favorites">❤️ Favorites</button>
-            <button class="filter-btn" data-filter="dropped">🗑️ Dropped</button>
+            <button type="button" class="filter-btn active" data-filter="all">🎬 All</button>
+            <button type="button" class="filter-btn" data-filter="movie">🎬 Movies</button>
+            <button type="button" class="filter-btn" data-filter="series">📺 Series</button>
+            <button type="button" class="filter-btn" data-filter="special">⭐ Specials</button>
+            <button type="button" class="filter-btn" data-filter="watched">✅ Watched</button>
+            <button type="button" class="filter-btn" data-filter="unwatched">⏳ Unwatched</button>
+            <button type="button" class="filter-btn" data-filter="favorites">❤️ Favorites</button>
+            <button type="button" class="filter-btn" data-filter="dropped">🗑️ Dropped</button>
             <div class="sort-box">
-                <select id="sortSelect">
+                <select id="sortSelect" aria-label="Sort movies">
                     <option value="default">Timeline: Story Order</option>
                     <option value="title">Sort: Title</option>
                     <option value="year">Sort: Release Year</option>
@@ -334,9 +339,9 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 
 <!-- Movie Details Modal -->
 <div class="movie-modal" id="movieModal" aria-hidden="true">
-    <div class="movie-modal-content">
-        <button class="movie-modal-close" id="movieModalClose">✕</button>
-        <img class="movie-modal-poster" id="modalPoster" src="">
+    <div class="movie-modal-content" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <button type="button" class="movie-modal-close" id="movieModalClose" aria-label="Close movie details">✕</button>
+        <img class="movie-modal-poster" id="modalPoster" alt="Movie poster">
         <div class="movie-modal-details">
             <h2 class="movie-modal-title" id="modalTitle">Movie Title</h2>
             <div class="movie-modal-meta" id="modalMeta"></div>
@@ -344,23 +349,24 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
             <div class="modal-genres" id="modalGenres"></div>
             <div class="modal-cast" id="modalCast"></div>
             <div class="movie-modal-actions">
-                <button class="movie-modal-btn trailer-btn" id="modalTrailerBtn" style="display:none">▶ Trailer</button>
-                <a class="movie-modal-btn download-btn" id="modalDownloadBtn" style="display:none" target="_blank">⬇ Download</a>
-                <button class="movie-modal-btn watch-modal-btn" id="modalWatchBtn">✓ Mark Watched</button>
-                <button class="movie-modal-btn favorite-modal-btn" id="modalFavoriteBtn">♡ Favorite</button>
-                <button class="movie-modal-btn favorite-modal-btn" id="modalDropBtn" style="background:#ff3d00; color:#fff;">🗑️ Drop Movie</button>
+                <button type="button" class="movie-modal-btn trailer-btn" id="modalTrailerBtn" style="display:none">▶ Trailer</button>
+                <a class="movie-modal-btn watch-url-btn" id="modalWatchUrlBtn" style="display:none" target="_blank" rel="noopener noreferrer">▶ Watch Now</a>
+                <a class="movie-modal-btn download-btn" id="modalDownloadBtn" style="display:none" target="_blank" rel="noopener noreferrer">⬇ Download</a>
+                <button type="button" class="movie-modal-btn watch-modal-btn" id="modalWatchBtn">✓ Mark Watched</button>
+                <button type="button" class="movie-modal-btn favorite-modal-btn" id="modalFavoriteBtn">♡ Favorite</button>
+                <button type="button" class="movie-modal-btn favorite-modal-btn" id="modalDropBtn" style="background:#ff3d00; color:#fff;">🗑️ Drop Movie</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Feedback Modal -->
-<div id="feedbackModal">
+<div id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
   <div class="feedback-box">
-    <h2>Send Feedback</h2>
-    <textarea id="feedbackText" placeholder="Tell us what you think..."></textarea>
-    <button id="submitFeedbackBtn">Submit Feedback</button>
-    <button id="closeFeedbackBtn" style="background: transparent; color: #fff; border: 1px solid #333; margin-top: 10px;">Cancel</button>
+    <h2 id="feedbackTitle">Send Feedback</h2>
+    <textarea id="feedbackText" placeholder="Tell us what you think..." aria-label="Feedback message"></textarea>
+    <button type="button" id="submitFeedbackBtn">Submit Feedback</button>
+    <button type="button" id="closeFeedbackBtn" style="background: transparent; color: #fff; border: 1px solid #333; margin-top: 10px;">Cancel</button>
   </div>
 </div>
 
@@ -499,11 +505,29 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 // so it only counts as a logout if a session (account or guest) was active.
 let mcuSessionActive = false;
 
+function showLoginError(msg) {
+  const loginMsg = document.getElementById("loginMessage");
+  if (!loginMsg) return;
+  loginMsg.textContent = msg || "";
+  loginMsg.style.display = msg ? "block" : "none";
+  loginMsg.style.color = "#f87171";
+}
+
+function notify(msg, type) {
+  if (typeof window.showToast === "function") window.showToast(msg, type);
+}
+
 document.addEventListener("user-logged-in", () => {
   mcuSessionActive = true;
   try { localStorage.setItem('mcuVisited', 'true'); } catch (e) {}
+  showLoginError("");
   const ls = document.getElementById("loginScreen");
   if (ls) ls.style.display = "none";
+});
+
+document.addEventListener("guest-entered", () => {
+  mcuSessionActive = true;
+  showLoginError("");
 });
 
 document.addEventListener("user-logged-out", () => {
@@ -518,10 +542,13 @@ document.addEventListener("user-logged-out", () => {
   const lp = document.getElementById("loginPassword");
   if (le) le.value = "";
   if (lp) lp.value = "";
+  showLoginError("");
   try { localStorage.removeItem('mcuVisited'); } catch (e) {}
 
   const authUserBox = document.getElementById("authUserBox");
+  const authOpenBtn = document.getElementById("authOpenBtn");
   if (authUserBox) authUserBox.style.display = "none";
+  if (authOpenBtn) authOpenBtn.style.display = "inline-block";
 });
 
 // PWA: register the service worker (offline support + installability)
@@ -534,64 +561,98 @@ if ('serviceWorker' in navigator) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // 1. FAST LOADING (1.5 Seconds) & LOGIN SCREEN
-  setTimeout(() => {
+  // 1. LOADER (closes as soon as catalog loads, or after 1.5s fallback)
+  let loaderHidden = false;
+  const hideLoader = () => {
+    if (loaderHidden) return;
+    loaderHidden = true;
     const loader = document.getElementById("mcuLoader");
     if (loader) loader.classList.add("hidden");
 
-    const hasVisited = localStorage.getItem('mcuVisited');
-    if (!hasVisited) {
-      document.getElementById("loginScreen").style.display = "flex";
+    let hasVisited = false;
+    try { hasVisited = !!localStorage.getItem('mcuVisited'); } catch (e) {}
+    if (!hasVisited && !mcuSessionActive) {
+      const ls = document.getElementById("loginScreen");
+      if (ls) ls.style.display = "flex";
     }
-  }, 1500);
+  };
+  document.addEventListener('movies-loaded', hideLoader, { once: true });
+  setTimeout(hideLoader, 1500);
 
   // 2. LOGIN SCREEN BUTTONS
   const loginScreen = document.getElementById("loginScreen");
   const btnGuestMain = document.getElementById("btnGuestMain");
   const btnLoginMain = document.getElementById("btnLoginMain");
+  const btnSignupMain = document.getElementById("btnSignupMain");
   const btnGoogleMain = document.getElementById("btnGoogleMain");
   const loginEmail = document.getElementById("loginEmail");
   const loginPassword = document.getElementById("loginPassword");
 
   if (btnGuestMain) {
     btnGuestMain.addEventListener('click', () => {
-      localStorage.setItem('mcuVisited', 'true');
-      loginScreen.style.display = "none";
-      
+      if (typeof window.handleGuestLogin === 'function') {
+        window.handleGuestLogin();
+        return;
+      }
+      // Fallback if auth module failed to load
+      try { localStorage.setItem('mcuVisited', 'true'); } catch (e) {}
+      if (loginScreen) loginScreen.style.display = "none";
       const authUserBox = document.getElementById("authUserBox");
       const authUserName = document.getElementById("authUserName");
       const authAvatar = document.getElementById("authAvatar");
       const authOpenBtn = document.getElementById("authOpenBtn");
-      
       if (authUserBox) authUserBox.style.display = "flex";
       if (authOpenBtn) authOpenBtn.style.display = "none";
       let guestName = "Guest";
       try { guestName = (localStorage.getItem('mcuGuestName') || '').trim() || "Guest"; } catch (e) {}
       if (authUserName) authUserName.textContent = guestName;
       if (authAvatar) authAvatar.textContent = guestName.charAt(0).toUpperCase();
-
+      window.__mcuUserRole = "guest";
+      window.__mcuUser = null;
       mcuSessionActive = true;
-      window.showToast("✓ Entered as Guest. Progress saves locally.", "ok");
+      notify("✓ Entered as Guest. Progress saves locally.", "ok");
       document.dispatchEvent(new CustomEvent("tracker-updated"));
     });
   }
 
-  if (btnLoginMain) {
-    btnLoginMain.addEventListener('click', () => {
-      const email = loginEmail.value.trim();
-      const password = loginPassword.value;
-      if (!email || !password) { alert("Please enter email and password."); return; }
-      
-      const submitBtn = document.getElementById('authSubmit');
-      if (submitBtn && submitBtn.disabled) return; // a sign-in is already running
+  const submitMainLogin = () => {
+    const email = loginEmail ? loginEmail.value.trim() : "";
+    const password = loginPassword ? loginPassword.value : "";
+    if (!email || !password) {
+      showLoginError("Please enter your email and password.");
+      return;
+    }
 
-      const loginTab = document.querySelector('.auth-tab[data-auth-tab="login"]');
-      if (loginTab) loginTab.click(); // make sure the form runs in login mode
+    const submitBtn = document.getElementById('authSubmit');
+    if (submitBtn && submitBtn.disabled) return; // a sign-in is already running
 
-      document.getElementById('authEmail').value = email;
-      document.getElementById('authPassword').value = password;
-      document.getElementById('authForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-      // The screen closes on "user-logged-in"; errors show in #loginMessage.
+    const loginTab = document.querySelector('.auth-tab[data-auth-tab="login"]');
+    if (loginTab) loginTab.click(); // make sure the form runs in login mode
+
+    document.getElementById('authEmail').value = email;
+    document.getElementById('authPassword').value = password;
+    document.getElementById('authForm').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    // The screen closes on "user-logged-in"; errors show in #loginMessage.
+  };
+
+  if (btnLoginMain) btnLoginMain.addEventListener('click', submitMainLogin);
+  [loginEmail, loginPassword].forEach(input => {
+    if (!input) return;
+    input.addEventListener('input', () => showLoginError(""));
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitMainLogin();
+      }
+    });
+  });
+
+  if (btnSignupMain) {
+    btnSignupMain.addEventListener('click', () => {
+      showLoginError("");
+      if (typeof window.openAuthModal === 'function') window.openAuthModal();
+      const signupTab = document.querySelector('.auth-tab[data-auth-tab="signup"]');
+      if (signupTab) signupTab.click();
     });
   }
 
@@ -618,21 +679,33 @@ document.addEventListener('DOMContentLoaded', () => {
   const closeFeedbackBtn = document.getElementById('closeFeedbackBtn');
   const submitFeedbackBtn = document.getElementById('submitFeedbackBtn');
 
-  if (feedbackBtn) {
+  const closeFeedback = () => {
+    if (feedbackModal) feedbackModal.style.display = 'none';
+  };
+
+  if (feedbackBtn && feedbackModal) {
     feedbackBtn.addEventListener('click', () => {
       feedbackModal.style.display = 'flex';
+      const ta = document.getElementById('feedbackText');
+      if (ta) ta.focus();
+    });
+    feedbackModal.addEventListener('click', e => {
+      if (e.target === feedbackModal) closeFeedback();
     });
   }
-  if (closeFeedbackBtn) {
-    closeFeedbackBtn.addEventListener('click', () => {
-      feedbackModal.style.display = 'none';
-    });
-  }
+  if (closeFeedbackBtn) closeFeedbackBtn.addEventListener('click', closeFeedback);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && feedbackModal && feedbackModal.style.display === 'flex') {
+      closeFeedback();
+    }
+  });
+
   if (submitFeedbackBtn) {
     submitFeedbackBtn.addEventListener('click', async () => {
-      const text = document.getElementById('feedbackText').value.trim();
-      if (!text) { alert("Please write some feedback."); return; }
-      
+      const feedbackInput = document.getElementById('feedbackText');
+      const text = feedbackInput ? feedbackInput.value.trim() : "";
+      if (!text) { notify("Please write some feedback.", "error"); return; }
+
       submitFeedbackBtn.textContent = "Sending...";
       submitFeedbackBtn.disabled = true;
 
@@ -665,7 +738,7 @@ document.addEventListener('DOMContentLoaded', () => {
               message: text
             })
           });
-          
+
           const result = await response.json();
           if (result.success) isEmailSent = true;
         } catch (emailError) {
@@ -673,36 +746,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (isSavedInDB || isEmailSent) {
-          alert("✅ Feedback sent successfully!");
-          document.getElementById('feedbackText').value = "";
-          feedbackModal.style.display = 'none';
+          notify("✅ Feedback sent successfully!", "ok");
+          if (feedbackInput) feedbackInput.value = "";
+          closeFeedback();
         } else {
-          alert("❌ Failed to send feedback. Try again.");
+          notify("❌ Failed to send feedback. Try again.", "error");
         }
       } catch (e) {
         console.error(e);
-        alert("Something went wrong.");
+        notify("Something went wrong.", "error");
       } finally {
         submitFeedbackBtn.textContent = "Submit Feedback";
         submitFeedbackBtn.disabled = false;
       }
     });
   }
-
-  // 5. LOGIN BUTTON IN HEADER
-  const authOpenBtn = document.getElementById("authOpenBtn");
-  if (authOpenBtn) {
-    authOpenBtn.addEventListener("click", () => {
-      const authOverlay = document.getElementById("authOverlay");
-      if (authOverlay) {
-        authOverlay.classList.add("open");
-        authOverlay.setAttribute("aria-hidden", "false");
-        document.body.style.overflow = "hidden";
-      }
-    });
-  }
-
-  // 6. LOGOUT → sign-in page: handled at the top of this script
 });
 
 // PWA INSTALL BUTTON
@@ -718,11 +776,11 @@ window.addEventListener('beforeinstallprompt', (e) => {
 if (installBtn) {
   installBtn.addEventListener('click', async () => {
     if (!deferredPrompt) {
-      alert("App is already installed or not supported.");
+      notify("App is already installed or not supported.", "error");
       return;
     }
     deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    await deferredPrompt.userChoice;
     deferredPrompt = null;
     installBtn.style.display = 'none';
   });

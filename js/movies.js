@@ -20,12 +20,17 @@ if (!db) {
   let currentFilter = "all";
   let currentSearch = "";
   let currentSort = "default";
+  let loadError = false;
+  let currentNextMovie = null;
 
   /* ═══════════ SAFETY HELPERS ═══════════ */
   // Only allow normal web links (blocks javascript:, data:, etc.)
   function safeUrl(u) {
+    if (typeof window.safeUrl === "function") return window.safeUrl(u);
     try {
-      const url = new URL(String(u || "").trim());
+      const raw = String(u || "").trim();
+      if (!raw) return "";
+      const url = new URL(raw);
       return (url.protocol === "https:" || url.protocol === "http:") ? url.href : "";
     } catch (e) { return ""; }
   }
@@ -34,9 +39,16 @@ if (!db) {
     return "https://placehold.co/500x750/0d1422/00e5ff?text=" + encodeURIComponent(title || "MCU");
   }
 
+  function parseSlot(val) {
+    if (val === null || val === undefined || val === "") return 9999;
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 0 ? n : 9999;
+  }
+
   /* ═══════════ LOAD FROM FIRESTORE ONLY ═══════════ */
   async function loadMoviesFromFirestore() {
     try {
+      loadError = false;
       const snap = await getDocs(collection(db, "movies"));
       const movies = [];
       snap.forEach(d => {
@@ -51,6 +63,7 @@ if (!db) {
       console.log(`✅ Loaded ${movies.length} movies from Firestore`);
       return movies;
     } catch (e) {
+      loadError = true;
       console.error("Failed to load movies:", e);
       return [];
     }
@@ -58,8 +71,8 @@ if (!db) {
 
   /* ═══════════ FILTER + SORT + SEARCH ═══════════ */
   function compareStoryOrder(a, b) {
-    const sa = Number.isFinite(Number(a.timelineSlot)) ? Number(a.timelineSlot) : 9999;
-    const sb = Number.isFinite(Number(b.timelineSlot)) ? Number(b.timelineSlot) : 9999;
+    const sa = parseSlot(a.timelineSlot);
+    const sb = parseSlot(b.timelineSlot);
     return sa - sb || (a.title || "").localeCompare(b.title || "");
   }
 
@@ -71,7 +84,10 @@ if (!db) {
       result = result.filter(m =>
         (m.title || "").toLowerCase().includes(q) ||
         (m.description || "").toLowerCase().includes(q) ||
-        (m.cast || "").toLowerCase().includes(q)
+        (m.cast || "").toLowerCase().includes(q) ||
+        (m.genres || "").toLowerCase().includes(q) ||
+        (m.phase || "").toLowerCase().includes(q) ||
+        String(m.year || "").includes(q)
       );
     }
 
@@ -80,9 +96,11 @@ if (!db) {
     const dropped = window.__mcuDropped || {};
 
     if (currentFilter === "movie") {
-      result = result.filter(m => (m.type || "movie") !== "series");
+      result = result.filter(m => (m.type || "movie") === "movie");
     } else if (currentFilter === "series") {
       result = result.filter(m => m.type === "series");
+    } else if (currentFilter === "special") {
+      result = result.filter(m => m.type === "special");
     } else if (currentFilter === "watched") {
       result = result.filter(m => watched[m.id]);
     } else if (currentFilter === "unwatched") {
@@ -98,13 +116,23 @@ if (!db) {
         result.sort((a, b) => (a.title || "").localeCompare(b.title || ""));
         break;
       case "year":
-        result.sort((a, b) => (parseInt(a.year) || 9999) - (parseInt(b.year) || 9999));
+        result.sort((a, b) =>
+          (parseInt(a.year, 10) || 9999) - (parseInt(b.year, 10) || 9999) ||
+          (a.releaseDate || "").localeCompare(b.releaseDate || "") ||
+          compareStoryOrder(a, b)
+        );
         break;
       case "rating":
-        result.sort((a, b) => (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0));
+        result.sort((a, b) =>
+          (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0) ||
+          (a.title || "").localeCompare(b.title || "")
+        );
         break;
       case "phase":
-        result.sort((a, b) => (a.phase || "").localeCompare(b.phase || ""));
+        result.sort((a, b) =>
+          (a.phase || "").localeCompare(b.phase || "", undefined, { numeric: true }) ||
+          compareStoryOrder(a, b)
+        );
         break;
       case "default":
       default:
@@ -123,14 +151,32 @@ if (!db) {
     const filtered = getFilteredMovies();
 
     if (filtered.length === 0) {
-      movieList.innerHTML = `
-        <li class="empty-state">
-          <div class="empty-icon">🎬</div>
-          <p>${allMovies.length === 0
-            ? "No movies yet. Admin can add from the admin panel."
-            : "No movies match your filter."}</p>
-        </li>
-      `;
+      if (loadError && allMovies.length === 0) {
+        movieList.innerHTML = `
+          <li class="empty-state">
+            <div class="empty-icon">⚠️</div>
+            <p>Could not load movies. Please check your connection and try again.</p>
+            <button type="button" class="btn btn-primary" id="retryMoviesBtn" style="margin-top:14px">🔄 Retry</button>
+          </li>
+        `;
+        const retryBtn = $("retryMoviesBtn");
+        if (retryBtn) {
+          retryBtn.onclick = async () => {
+            retryBtn.disabled = true;
+            retryBtn.textContent = "Loading…";
+            await window.MCU.reloadMovies();
+          };
+        }
+      } else {
+        movieList.innerHTML = `
+          <li class="empty-state">
+            <div class="empty-icon">🎬</div>
+            <p>${allMovies.length === 0
+              ? "No movies yet. Admin can add from the admin panel."
+              : "No movies match your filter."}</p>
+          </li>
+        `;
+      }
       updateStats();
       return;
     }
@@ -146,29 +192,36 @@ if (!db) {
       li.className = "movie-card";
       li.dataset.movieId = movie.id;
 
-      const posterSrc = movie.poster || "";
+      const fallback = fallbackPoster(movie.title);
+      const posterSrc = safeUrl(movie.poster) || fallback;
       const title = window.escapeHTML(movie.title || movie.id);
       const phase = window.escapeHTML(movie.phase || "MCU");
       const releaseDate = movie.releaseDate || movie.year || "TBA";
-      const rating = movie.rating && movie.rating > 0
+      const rating = movie.rating && Number(movie.rating) > 0
         ? `⭐ ${Number(movie.rating).toFixed(1)}`
         : "⭐ TBA";
-      const typeLabel = movie.type === "series" ? "📺 WEB SERIES" : "🎬 MOVIE";
+      const typeLabel = movie.type === "series"
+        ? "📺 WEB SERIES"
+        : movie.type === "special"
+          ? "⭐ SPECIAL"
+          : "🎬 MOVIE";
       const importanceText = movie.importance ? ` • ${window.escapeHTML(movie.importance).toUpperCase()}` : "";
+      const slotNum = parseSlot(movie.timelineSlot);
+      const showSlot = slotNum < 999;
 
       li.innerHTML = `
         <div class="poster-container">
           <img class="poster" src="${window.escapeAttr(posterSrc)}" alt="${title}" loading="lazy"
-               data-fallback="${window.escapeAttr(fallbackPoster(movie.title))}"
+               data-fallback="${window.escapeAttr(fallback)}"
                onerror="this.onerror=null; this.src=this.dataset.fallback;">
           <div class="poster-overlay"></div>
           <div class="phase-badge">${phase}</div>
-          <button class="favorite-btn ${isFavorite ? "active" : ""}" data-action="favorite" data-id="${window.escapeAttr(movie.id)}" title="Favorite">
+          <button type="button" class="favorite-btn ${isFavorite ? "active" : ""}" data-action="favorite" data-id="${window.escapeAttr(movie.id)}" title="${isFavorite ? "Remove from Favorites" : "Add to Favorites"}" aria-label="Favorite ${title}">
             ${isFavorite ? "❤️" : "♡"}
           </button>
           
           <!-- ⚡ DROP BUTTON ⚡ -->
-          <button class="drop-btn ${isDropped ? "active" : ""}" data-action="dropped" data-id="${window.escapeAttr(movie.id)}" title="Drop Movie">
+          <button type="button" class="drop-btn ${isDropped ? "active" : ""}" data-action="dropped" data-id="${window.escapeAttr(movie.id)}" title="${isDropped ? "Restore Movie" : "Drop Movie"}" aria-label="${isDropped ? "Restore" : "Drop"} ${title}">
             🗑️
           </button>
         </div>
@@ -179,7 +232,7 @@ if (!db) {
             <span class="meta-item">📅 ${window.escapeHTML(String(releaseDate))}</span>
             <span class="meta-item rating">${rating}</span>
             <span class="meta-item">⚡ ${phase}</span>
-            ${movie.timelineSlot ? `<span class="meta-item">🎬 Slot ${window.escapeHTML(String(movie.timelineSlot))}</span>` : ""}
+            ${showSlot ? `<span class="meta-item">🎬 Slot ${window.escapeHTML(String(slotNum))}</span>` : ""}
           </div>
           <div class="watch-row">
             <label class="watch-label">
@@ -237,8 +290,9 @@ if (!db) {
     const favs = allMovies.filter(m => favorites[m.id]).length;
     const droppedMap = window.__mcuDropped || {};
     const droppedCount = allMovies.filter(m => droppedMap[m.id] && !watched[m.id]).length;
-    const remaining = total - done - droppedCount;
-    const percent = total > 0 ? Math.round((done / total) * 100) : 0;
+    const remaining = Math.max(0, total - done - droppedCount);
+    const activeTotal = Math.max(0, total - droppedCount);
+    const percent = activeTotal > 0 ? Math.min(100, Math.round((done / activeTotal) * 100)) : (total > 0 ? 100 : 0);
 
     const setText = (id, val) => {
       const el = $(id);
@@ -253,7 +307,11 @@ if (!db) {
     const progressBar = $("progressBar");
     const progressText = $("progressText");
     if (progressBar) progressBar.style.width = percent + "%";
-    if (progressText) progressText.textContent = `${done}/${total} (${percent}%)`;
+    if (progressText) {
+      progressText.textContent = droppedCount > 0
+        ? `${done}/${activeTotal} (${percent}%) • ${droppedCount} dropped`
+        : `${done}/${total} (${percent}%)`;
+    }
 
     setText("v3Watched", done);
     setText("v3Favs", favs);
@@ -278,8 +336,9 @@ if (!db) {
     const hidePoster = () => { if (posterEl) posterEl.style.display = "none"; };
 
     if (allMovies.length === 0) {
-      titleEl.textContent = "No movies yet";
-      if (metaEl) metaEl.textContent = "Check back soon";
+      currentNextMovie = null;
+      titleEl.textContent = loadError ? "Unavailable offline" : "No movies yet";
+      if (metaEl) metaEl.textContent = loadError ? "Reconnect to load the catalog" : "Check back soon";
       hidePoster();
       return;
     }
@@ -287,6 +346,8 @@ if (!db) {
     const next = [...allMovies]
       .sort(compareStoryOrder)
       .find(m => !watched[m.id] && !dropped[m.id]);
+
+    currentNextMovie = next || null;
 
     if (!next) {
       titleEl.textContent = "All caught up 🎉";
@@ -301,13 +362,29 @@ if (!db) {
       metaEl.textContent = [next.phase, year].filter(Boolean).join(" • ") || "Your next unwatched movie";
     }
     if (posterEl) {
-      if (next.poster) {
+      const nextPoster = safeUrl(next.poster);
+      if (nextPoster) {
         posterEl.style.display = "";
-        if (posterEl.getAttribute("src") !== next.poster) posterEl.src = next.poster;
+        posterEl.alt = next.title || "Next movie poster";
+        if (posterEl.getAttribute("src") !== nextPoster) posterEl.src = nextPoster;
       } else {
         hidePoster();
       }
     }
+  }
+
+  const v3NextMovieCard = $("v3NextMovie");
+  if (v3NextMovieCard) {
+    v3NextMovieCard.setAttribute("role", "button");
+    v3NextMovieCard.setAttribute("tabindex", "0");
+    const openNext = () => { if (currentNextMovie) openMovieModal(currentNextMovie); };
+    v3NextMovieCard.addEventListener("click", openNext);
+    v3NextMovieCard.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openNext();
+      }
+    });
   }
 
   /* ═══════════ TOOLBAR ═══════════ */
@@ -341,9 +418,6 @@ if (!db) {
     const modal = $("movieModal");
     if (!modal || !movie) return;
 
-    const watched = window.__mcuWatched || {};
-    const favorites = window.__mcuFavorites || {};
-
     const poster = $("modalPoster");
     const title = $("modalTitle");
     const meta = $("modalMeta");
@@ -351,17 +425,19 @@ if (!db) {
     const genres = $("modalGenres");
     const cast = $("modalCast");
     const trailerBtn = $("modalTrailerBtn");
+    const watchUrlBtn = $("modalWatchUrlBtn");
     const downloadBtn = $("modalDownloadBtn");
     const watchBtn = $("modalWatchBtn");
     const favBtn = $("modalFavoriteBtn");
     const dropBtn = $("modalDropBtn");
 
     if (poster) {
-      poster.src = movie.poster || "";
-      poster.alt = movie.title || "";
+      const fallback = fallbackPoster(movie.title);
+      poster.src = safeUrl(movie.poster) || fallback;
+      poster.alt = movie.title || "Movie poster";
       poster.onerror = () => {
         poster.onerror = null;
-        poster.src = fallbackPoster(movie.title);
+        poster.src = fallback;
       };
     }
     if (title) title.textContent = movie.title || movie.id;
@@ -370,7 +446,7 @@ if (!db) {
       meta.innerHTML = "";
       const items = [
         "📅 " + (movie.releaseDate || movie.year || "TBA"),
-        "⭐ " + (movie.rating && movie.rating > 0 ? Number(movie.rating).toFixed(1) : "TBA"),
+        "⭐ " + (movie.rating && Number(movie.rating) > 0 ? Number(movie.rating).toFixed(1) : "TBA"),
         "⚡ " + (movie.phase || "MCU"),
         movie.runtime ? "⏱️ " + movie.runtime + " min" : null
       ].filter(Boolean);
@@ -386,9 +462,11 @@ if (!db) {
       genres.innerHTML = "";
       if (movie.genres) {
         movie.genres.split(",").forEach(g => {
+          const trimmed = g.trim();
+          if (!trimmed) return;
           const tag = document.createElement("span");
           tag.className = "genre-tag";
-          tag.textContent = g.trim();
+          tag.textContent = trimmed;
           genres.appendChild(tag);
         });
       }
@@ -399,9 +477,19 @@ if (!db) {
       const trailerLink = safeUrl(movie.trailer);
       if (trailerLink) {
         trailerBtn.style.display = "";
-        trailerBtn.onclick = () => window.open(trailerLink, "_blank", "noopener");
+        trailerBtn.onclick = () => window.open(trailerLink, "_blank", "noopener,noreferrer");
       } else {
         trailerBtn.style.display = "none";
+      }
+    }
+    if (watchUrlBtn) {
+      const watchLink = safeUrl(movie.watchUrl);
+      if (watchLink) {
+        watchUrlBtn.style.display = "";
+        watchUrlBtn.href = watchLink;
+        watchUrlBtn.rel = "noopener noreferrer";
+      } else {
+        watchUrlBtn.style.display = "none";
       }
     }
     if (downloadBtn) {
@@ -414,35 +502,46 @@ if (!db) {
         downloadBtn.style.display = "none";
       }
     }
+
+    const syncModalButtons = () => {
+      const wMap = window.__mcuWatched || {};
+      const fMap = window.__mcuFavorites || {};
+      const dMap = window.__mcuDropped || {};
+      if (watchBtn) {
+        const isW = !!wMap[movie.id];
+        watchBtn.textContent = isW ? "✓ Watched" : "✓ Mark Watched";
+      }
+      if (favBtn) {
+        const isF = !!fMap[movie.id];
+        favBtn.textContent = isF ? "❤️ Favorited" : "♡ Favorite";
+        favBtn.classList.toggle("active", isF);
+      }
+      if (dropBtn) {
+        const isD = !!dMap[movie.id];
+        dropBtn.textContent = isD ? "🗑️ Dropped" : "🗑️ Drop Movie";
+        dropBtn.style.background = isD ? "#18345b" : "#ff3d00";
+      }
+    };
+
+    syncModalButtons();
+
     if (watchBtn) {
-      const isWatched = !!watched[movie.id];
-      watchBtn.textContent = isWatched ? "✓ Watched" : "✓ Mark Watched";
       watchBtn.onclick = () => {
-        if (window.toggleWatched) window.toggleWatched(movie.id, !watched[movie.id]);
-        watchBtn.textContent = watched[movie.id] ? "✓ Watched" : "✓ Mark Watched";
+        const wMap = window.__mcuWatched || {};
+        if (window.toggleWatched) window.toggleWatched(movie.id, !wMap[movie.id]);
+        syncModalButtons();
       };
     }
     if (favBtn) {
-      const isFav = !!favorites[movie.id];
-      favBtn.textContent = isFav ? "❤️ Favorited" : "♡ Favorite";
-      favBtn.classList.toggle("active", isFav);
       favBtn.onclick = () => {
         if (window.toggleFavorite) window.toggleFavorite(movie.id);
-        const nowFav = !!(window.__mcuFavorites || {})[movie.id];
-        favBtn.textContent = nowFav ? "❤️ Favorited" : "♡ Favorite";
-        favBtn.classList.toggle("active", nowFav);
+        syncModalButtons();
       };
     }
-    // Drop Button Logic
     if (dropBtn) {
-      const isDropped = !!(window.__mcuDropped || {})[movie.id];
-      dropBtn.textContent = isDropped ? "🗑️ Dropped" : "🗑️ Drop Movie";
-      dropBtn.style.background = isDropped ? "#18345b" : "#ff3d00";
       dropBtn.onclick = () => {
         if (window.toggleDropped) window.toggleDropped(movie.id);
-        const nowDropped = !!(window.__mcuDropped || {})[movie.id];
-        dropBtn.textContent = nowDropped ? "🗑️ Dropped" : "🗑️ Drop Movie";
-        dropBtn.style.background = nowDropped ? "#18345b" : "#ff3d00";
+        syncModalButtons();
       };
     }
 

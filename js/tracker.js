@@ -28,6 +28,7 @@ if (!auth || !db) {
   let cloudReadyUid = null; // uid whose cloud data is loaded (saving is safe)
   let loadingUid = null;    // uid currently being loaded (avoids duplicate loads)
   let wasSignedIn = false;  // true only after a real sign-in (not on page load)
+  let pendingDirty = false; // true if user edited locally before cloud load finished
 
   // Load local state (works offline & for guests)
   try {
@@ -86,6 +87,7 @@ if (!auth || !db) {
     // Never write before this account's cloud data has been loaded —
     // otherwise stale local data could overwrite the cloud copy.
     if (cloudReadyUid !== user.uid) {
+      pendingDirty = true;
       if (loadingUid !== user.uid) loadCloud();
       return;
     }
@@ -101,6 +103,7 @@ if (!auth || !db) {
         updatedAt: serverTimestamp()
       });
 
+      pendingDirty = false;
       if (window.setSyncStatus) window.setSyncStatus("synced", "ok");
     } catch (e) {
       console.error("Cloud save failed:", e);
@@ -109,10 +112,22 @@ if (!auth || !db) {
   }
 
   function scheduleCloudSave() {
+    if (auth.currentUser && cloudReadyUid !== auth.currentUser.uid) {
+      pendingDirty = true;
+    }
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
+      saveTimer = null;
       saveCloud();
     }, 500);
+  }
+
+  async function flushCloudSave() {
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      await saveCloud();
+    }
   }
 
   /* ═══════════ CLOUD LOAD ═══════════ */
@@ -146,8 +161,8 @@ if (!auth || !db) {
         const cf = data.favorites || {};
         const cd = data.dropped || {};
 
-        if (localIsGuest && !isLocalEmpty()) {
-          // Guest progress + account progress → keep both
+        if ((localIsGuest && !isLocalEmpty()) || (localIsOwn && pendingDirty)) {
+          // Guest progress or pre-load edits + account progress → keep both
           const mw = { ...cw, ...watched };
           const mf = { ...cf, ...favorites };
           const md = { ...cd, ...dropped };
@@ -242,12 +257,18 @@ if (!auth || !db) {
   window.toggleFavorite = toggleFavorite;
   window.toggleDropped = toggleDropped;
   window.resetTracker = resetTracker;
+  window.flushTrackerSave = flushCloudSave;
 
   /* ═══════════ RESET BUTTON ═══════════ */
   const resetBtn = document.getElementById("resetBtn");
   if (resetBtn) resetBtn.addEventListener("click", resetTracker);
 
   /* ═══════════ EVENTS ═══════════ */
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushCloudSave();
+  });
+  window.addEventListener("pagehide", flushCloudSave);
+
   document.addEventListener("user-logged-in", () => {
     wasSignedIn = true;
     loadCloud();
@@ -258,6 +279,7 @@ if (!auth || !db) {
     // so only treat it as a logout if someone was actually signed in.
     cloudReadyUid = null;
     loadingUid = null;
+    pendingDirty = false;
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
 
     if (wasSignedIn) {

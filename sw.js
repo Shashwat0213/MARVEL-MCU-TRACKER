@@ -2,7 +2,9 @@
    MCU TRACKER — SERVICE WORKER (Proper PWA Caching)
    ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'mcu-tracker-v7';
+const CACHE_NAME = 'mcu-tracker-v8';
+const THIRD_PARTY_CACHE = 'mcu-tracker-external-v1';
+const MAX_THIRD_PARTY_ENTRIES = 150;
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -43,6 +45,17 @@ function isNetworkOnly(url) {
   );
 }
 
+async function trimCache(cacheName, maxItems) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length > maxItems) {
+      const toDelete = keys.slice(0, keys.length - maxItems);
+      await Promise.all(toDelete.map(key => cache.delete(key)));
+    }
+  } catch (e) {}
+}
+
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
@@ -66,7 +79,7 @@ self.addEventListener("activate", function (event) {
     caches.keys().then(function (cacheNames) {
       return Promise.all(
         cacheNames.map(function (name) {
-          if (name !== CACHE_NAME) return caches.delete(name);
+          if (name !== CACHE_NAME && name !== THIRD_PARTY_CACHE) return caches.delete(name);
         })
       );
     }).then(function () {
@@ -88,10 +101,12 @@ self.addEventListener("fetch", function (event) {
     event.respondWith(
       fetch(request)
         .then(function (response) {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then(function (cache) {
-            cache.put(request, responseClone);
-          }).catch(function () {});
+          if (response.ok && response.status === 200) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then(function (cache) {
+              cache.put(request, responseClone);
+            }).catch(function () {});
+          }
           return response;
         })
         .catch(function () {
@@ -124,20 +139,19 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
-  // Third-party files (Firebase SDK modules, Google Fonts, images): cache first
+  // Third-party files (Firebase SDK modules, Google Fonts, images): cache first with size cap
   event.respondWith(
-    caches.match(request).then(function (cached) {
-      if (cached) return cached;
-      return fetch(request).then(function (response) {
-        if (response.status === 200) {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then(function (cache) {
-            cache.put(request, responseClone);
-          }).catch(function () {});
-        }
-        return response;
-      }).catch(function () {
-        return caches.match(request);
+    caches.open(THIRD_PARTY_CACHE).then(function (cache) {
+      return cache.match(request).then(function (cached) {
+        if (cached) return cached;
+        return fetch(request).then(function (response) {
+          if (response.status === 200) {
+            cache.put(request, response.clone()).then(function () {
+              trimCache(THIRD_PARTY_CACHE, MAX_THIRD_PARTY_ENTRIES);
+            }).catch(function () {});
+          }
+          return response;
+        });
       });
     })
   );

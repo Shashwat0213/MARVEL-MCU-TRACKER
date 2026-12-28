@@ -55,6 +55,17 @@ if (!auth || !db) {
   const v3SaveName = $("v3SaveName");
 
   let currentUser = null;
+  let suppressAuthListener = false;
+
+  const safePhotoUrl = (url) => {
+    if (typeof window.safeUrl === "function") return window.safeUrl(url);
+    try {
+      const parsed = new URL(String(url || "").trim());
+      return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : "";
+    } catch (e) {
+      return "";
+    }
+  };
 
   function openAuthModal() {
     if (!authModal) return;
@@ -70,7 +81,7 @@ if (!auth || !db) {
     authModal.classList.remove("open");
     authModal.setAttribute("aria-hidden", "true");
     document.body.style.overflow = "";
-    if (authMessage) authMessage.textContent = "";
+    showMessage("");
   }
 
   function setAuthMode(mode) {
@@ -80,17 +91,18 @@ if (!auth || !db) {
     const isSignup = mode === "signup";
     if (authNameField) authNameField.style.display = isSignup ? "grid" : "none";
     if (authName) authName.required = isSignup;
+    if (authPassword) authPassword.autocomplete = isSignup ? "new-password" : "current-password";
     if (authTitle) authTitle.textContent = isSignup ? "Create account" : "Welcome back";
     if (authSubtitle) authSubtitle.textContent = isSignup
       ? "Create a secure account for your MCU journey."
       : "Sign in to sync your MCU tracker across devices.";
     if (authSubmitBtn) authSubmitBtn.textContent = isSignup ? "Create account" : "Login";
-    if (authMessage) authMessage.textContent = "";
+    showMessage("");
   }
 
   function showMessage(msg, ok = false) {
     if (authMessage) {
-      authMessage.textContent = msg;
+      authMessage.textContent = msg || "";
       authMessage.classList.toggle("success", ok);
     }
     // The sign-in screen has no access to the (hidden) auth modal's message,
@@ -116,21 +128,29 @@ if (!auth || !db) {
     return getGuestName();
   }
 
+  function renderAvatar(el, photoURL, name) {
+    if (!el) return;
+    el.textContent = "";
+    const safePhoto = safePhotoUrl(photoURL);
+    if (safePhoto) {
+      const img = document.createElement("img");
+      img.src = safePhoto;
+      img.alt = name;
+      img.referrerPolicy = "no-referrer";
+      img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%";
+      img.onerror = () => {
+        el.textContent = (name.trim().charAt(0) || "G").toUpperCase();
+      };
+      el.appendChild(img);
+    } else {
+      el.textContent = (name.trim().charAt(0) || "G").toUpperCase();
+    }
+  }
+
   function refreshProfileCard() {
     const name = getShownName();
     if (v3Greeting) v3Greeting.textContent = "Welcome back, " + name + " ⚡";
-    if (v3Avatar) {
-      v3Avatar.textContent = "";
-      if (currentUser && currentUser.photoURL) {
-        const img = document.createElement("img");
-        img.src = currentUser.photoURL;
-        img.alt = name;
-        img.style.cssText = "width:100%;height:100%;object-fit:cover;border-radius:50%";
-        v3Avatar.appendChild(img);
-      } else {
-        v3Avatar.textContent = (name.trim().charAt(0) || "G").toUpperCase();
-      }
-    }
+    renderAvatar(v3Avatar, currentUser ? currentUser.photoURL : "", name);
   }
 
   async function handleSaveName() {
@@ -200,7 +220,7 @@ if (!auth || !db) {
       if ((user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()) return "admin";
       return "user";
     } catch (e) {
-      return "user";
+      return (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase() ? "admin" : "user";
     }
   }
 
@@ -213,37 +233,23 @@ if (!auth || !db) {
       window.__mcuUserRole = role;
 
       const name = user.displayName || (user.email ? user.email.split("@")[0] : "User");
-      const initial = name.trim().charAt(0).toUpperCase() || "U";
 
       if (authUserBox) authUserBox.style.display = "flex";
       if (authOpenBtn) authOpenBtn.style.display = "none";
       if (authUserName) authUserName.textContent = name;
-      
-      if (authAvatar) {
-        if (user.photoURL) {
-          authAvatar.innerHTML = `<img src="${window.escapeHTML(user.photoURL)}" alt="${window.escapeHTML(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
-        } else {
-          authAvatar.textContent = initial;
-        }
-      }
+      renderAvatar(authAvatar, user.photoURL, name);
 
       const adminBtn = $("authAdminBtn");
       if (adminBtn) adminBtn.style.display = role === "admin" ? "inline-block" : "none";
 
-      // ✅ Login hone par Guest button chhupao
-      const guestBtn = $("guestBtn");
-      if (guestBtn) guestBtn.style.display = "none";
-
       window.setSyncStatus("synced", "ok");
     } else {
       window.__mcuUserRole = null;
-      
-      // ✅ Logout hone par Guest button dikhao
+
       if (authUserBox) authUserBox.style.display = "none";
       if (authOpenBtn) authOpenBtn.style.display = "inline-block";
-      
-      const guestBtn = $("guestBtn");
-      if (guestBtn) guestBtn.style.display = "inline-block";
+      const adminBtn = $("authAdminBtn");
+      if (adminBtn) adminBtn.style.display = "none";
 
       window.setSyncStatus("not signed in", "idle");
     }
@@ -266,13 +272,14 @@ if (!auth || !db) {
     authSubmitBtn.disabled = true;
     authSubmitBtn.textContent = "Please wait…";
     showMessage("");
+    suppressAuthListener = true;
 
     try {
       if (mode === "signup") {
         const cred = await createUserWithEmailAndPassword(auth, email, password);
 
         if (name) {
-          try { await updateProfile(cred.user, { displayName: name }); } catch (e) {}
+          try { await updateProfile(cred.user, { displayName: name }); } catch (err) {}
         }
 
         await saveUserProfile(cred.user);
@@ -283,6 +290,7 @@ if (!auth || !db) {
         document.dispatchEvent(new CustomEvent("user-logged-in", { detail: { user: cred.user } }));
       } else {
         const cred = await signInWithEmailAndPassword(auth, email, password);
+        await saveUserProfile(cred.user);
         await updateAuthUI(cred.user);
 
         closeAuthModal();
@@ -304,6 +312,7 @@ if (!auth || !db) {
       };
       showMessage(messages[err.code] || err.message || "Authentication failed.");
     } finally {
+      suppressAuthListener = false;
       authSubmitBtn.disabled = false;
       authSubmitBtn.textContent = mode === "signup" ? "Create account" : "Login";
     }
@@ -316,6 +325,8 @@ if (!auth || !db) {
     const originalHTML = googleBtn.innerHTML;
     googleBtn.disabled = true;
     googleBtn.innerHTML = "Signing in…";
+    suppressAuthListener = true;
+    showMessage("");
 
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
@@ -341,6 +352,8 @@ if (!auth || !db) {
         "auth/operation-not-allowed": "Google sign-in is not enabled in Firebase."
       };
       showMessage(messages[err.code] || err.message || "Google sign-in failed.");
+    } finally {
+      suppressAuthListener = false;
       googleBtn.disabled = false;
       googleBtn.innerHTML = originalHTML;
     }
@@ -348,9 +361,17 @@ if (!auth || !db) {
 
   async function handleLogout() {
     try {
+      const hadUser = !!auth.currentUser;
+      if (hadUser && typeof window.flushTrackerSave === "function") {
+        await window.flushTrackerSave();
+      }
       await signOut(auth);
       window.showToast("✓ Logged out", "ok");
-      document.dispatchEvent(new CustomEvent("user-logged-out"));
+      // Firebase fires onAuthStateChanged(null) automatically when a signed-in user logs out.
+      // Only dispatch manually for Guest mode where auth.currentUser was already null.
+      if (!hadUser) {
+        document.dispatchEvent(new CustomEvent("user-logged-out"));
+      }
     } catch (err) {
       console.error("Logout error:", err);
       window.showToast("Logout failed", "error");
@@ -359,27 +380,27 @@ if (!auth || !db) {
 
   /* ═══════════ GUEST MODE LOGIC ═══════════ */
   function handleGuestLogin() {
-    // Hide auth UI
+    const guestName = getGuestName();
+    try { localStorage.setItem("mcuVisited", "true"); } catch (e) {}
+
     if (authUserBox) authUserBox.style.display = "flex";
     if (authOpenBtn) authOpenBtn.style.display = "none";
-    
-    // Update Guest UI
-    if (authUserName) authUserName.textContent = "Guest";
-    if (authAvatar) authAvatar.textContent = "G";
-    
-    // Hide Guest Button
-    const guestBtn = $("guestBtn");
-    if (guestBtn) guestBtn.style.display = "none";
-    
-    // Show Admin Button? (No, guest cannot be admin)
+    if (authUserName) authUserName.textContent = guestName;
+    if (authAvatar) authAvatar.textContent = guestName.charAt(0).toUpperCase();
+
     const adminBtn = $("authAdminBtn");
     if (adminBtn) adminBtn.style.display = "none";
 
+    const loginScreen = $("loginScreen");
+    if (loginScreen) loginScreen.style.display = "none";
+
+    showMessage("");
     window.__mcuUserRole = "guest";
     window.__mcuUser = null;
     window.setSyncStatus("Guest mode", "idle");
+    refreshProfileCard();
 
-    // Load movies from local storage
+    document.dispatchEvent(new CustomEvent("guest-entered"));
     document.dispatchEvent(new CustomEvent("tracker-updated"));
     window.showToast("✓ Entered as Guest. Progress saves locally.", "ok");
   }
@@ -418,12 +439,6 @@ if (!auth || !db) {
   }
   refreshProfileCard();
 
-  // ⚡ GUEST BUTTON CLICK ⚡
-  const guestBtn = $("guestBtn");
-  if (guestBtn) {
-    guestBtn.addEventListener("click", handleGuestLogin);
-  }
-
   const adminBtn = $("authAdminBtn");
   if (adminBtn) {
     adminBtn.addEventListener("click", () => {
@@ -440,6 +455,7 @@ if (!auth || !db) {
 
   /* ═══════════ AUTH STATE LISTENER ═══════════ */
   onAuthStateChanged(auth, async user => {
+    if (suppressAuthListener) return;
     await updateAuthUI(user);
     if (user) {
       document.dispatchEvent(new CustomEvent("user-logged-in", { detail: { user } }));
@@ -451,6 +467,7 @@ if (!auth || !db) {
   window.openAuthModal = openAuthModal;
   window.closeAuthModal = closeAuthModal;
   window.handleLogout = handleLogout;
+  window.handleGuestLogin = handleGuestLogin;
   window.getUserRole = getUserRole;
 
   console.log("✅ Auth module loaded (Guest Mode Supported)");

@@ -78,9 +78,10 @@ import {
 
   function updateThemeBtnText() {
     const btn = document.getElementById('themeBtn');
-    if (!btn) return;
     const isLight = document.body.classList.contains('light-mode');
-    btn.textContent = isLight ? '☀️ Light' : '🌙 Dark';
+    if (btn) btn.textContent = isLight ? '☀️ Light' : '🌙 Dark';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isLight ? '#f8fafc' : '#05070d');
   }
 
   /* ═══════════ SOUND ═══════════ */
@@ -88,7 +89,10 @@ import {
   let audioCtx = null;
 
   function initAudio() {
-    if (audioCtx) return;
+    if (audioCtx) {
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return;
+    }
     try {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     } catch (e) { soundEnabled = false; }
@@ -144,6 +148,33 @@ import {
   // Fallback target (used when no timer has been created in the admin panel)
   const DEFAULT_TARGET = new Date('2026-12-18T00:00:00+05:30').getTime();
   let countdownTarget = DEFAULT_TARGET;
+  let defaultCountdownMeta = null;
+  let activeDateLabel = '';
+  let countdownTimerId = null;
+
+  function safeTimerUrl(url) {
+    if (typeof window.safeUrl === 'function') return window.safeUrl(url);
+    try {
+      const parsed = new URL(String(url || '').trim());
+      return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '';
+    } catch (e) { return ''; }
+  }
+
+  function applyDefaultCountdownMeta() {
+    const section = document.getElementById('doomsdayCountdown');
+    if (!section || !defaultCountdownMeta) return;
+    const h2 = section.querySelector('h2');
+    const p = section.querySelector('.doomsday-content p');
+    const kicker = section.querySelector('.doomsday-kicker');
+    const dateEl = section.querySelector('.doomsday-date');
+    const poster = section.querySelector('.doomsday-poster');
+    if (h2) h2.textContent = defaultCountdownMeta.title;
+    if (p) p.textContent = defaultCountdownMeta.copy;
+    if (kicker) kicker.textContent = defaultCountdownMeta.kicker;
+    if (dateEl) dateEl.textContent = defaultCountdownMeta.date;
+    if (poster) poster.src = defaultCountdownMeta.poster;
+    activeDateLabel = defaultCountdownMeta.date;
+  }
 
   // Admin → Timers: the soonest upcoming timer replaces the default countdown
   async function loadTimerOverride() {
@@ -159,7 +190,11 @@ import {
         if (!Number.isFinite(ms) || ms <= now) return;
         if (!best || ms < best.ms) best = { ms, t };
       });
-      if (!best) return;
+      if (!best) {
+        countdownTarget = DEFAULT_TARGET;
+        applyDefaultCountdownMeta();
+        return;
+      }
 
       countdownTarget = best.ms;
 
@@ -179,13 +214,16 @@ import {
       if (kicker) {
         if (subtitle) kicker.textContent = '⚠ ' + subtitle.toUpperCase();
         else if (!/doomsday/i.test(title)) kicker.textContent = '⚠ UPCOMING RELEASE';
+        else if (defaultCountdownMeta) kicker.textContent = defaultCountdownMeta.kicker;
       }
-      if (dateEl) {
-        dateEl.textContent = new Date(best.ms).toLocaleDateString('en-GB', {
-          day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata'
-        }).toUpperCase() + ' • INDIA TIME';
-      }
-      if (poster && best.t.poster) poster.src = best.t.poster;
+      activeDateLabel = new Date(best.ms).toLocaleDateString('en-GB', {
+        day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata'
+      }).toUpperCase() + ' • INDIA TIME';
+      if (dateEl) dateEl.textContent = activeDateLabel;
+
+      const safePoster = safeTimerUrl(best.t.poster);
+      if (poster && safePoster) poster.src = safePoster;
+      else if (poster && defaultCountdownMeta) poster.src = defaultCountdownMeta.poster;
     } catch (e) {
       // Timers unreadable (offline / rules) — keep the default countdown
       console.warn('Timers not loaded:', e);
@@ -193,6 +231,7 @@ import {
   }
 
   function startDoomsday() {
+    const section = document.getElementById('doomsdayCountdown');
     const daysEl = document.getElementById('doomsdayDays');
     const hoursEl = document.getElementById('doomsdayHours');
     const minsEl = document.getElementById('doomsdayMinutes');
@@ -200,9 +239,31 @@ import {
 
     if (!daysEl || !hoursEl || !minsEl || !secsEl) return;
 
+    if (section && !defaultCountdownMeta) {
+      const h2 = section.querySelector('h2');
+      const p = section.querySelector('.doomsday-content p');
+      const kicker = section.querySelector('.doomsday-kicker');
+      const dateEl = section.querySelector('.doomsday-date');
+      const poster = section.querySelector('.doomsday-poster');
+      defaultCountdownMeta = {
+        title: h2 ? h2.textContent : 'AVENGERS: DOOMSDAY',
+        copy: p ? p.textContent : 'Live countdown to the Doomsday release. IST.',
+        kicker: kicker ? kicker.textContent : '⚠ PHASE 6 • FINAL STORY TARGET',
+        date: dateEl ? dateEl.textContent : '18 DECEMBER 2026 • INDIA TIME',
+        poster: poster ? poster.src : ''
+      };
+      activeDateLabel = defaultCountdownMeta.date;
+    }
+
     function tick() {
       let diff = countdownTarget - Date.now();
-      if (diff < 0) diff = 0;
+      const dateEl = section ? section.querySelector('.doomsday-date') : null;
+      if (diff <= 0) {
+        diff = 0;
+        if (dateEl) dateEl.textContent = '🎉 RELEASED • ' + activeDateLabel;
+      } else if (dateEl && dateEl.textContent !== activeDateLabel) {
+        dateEl.textContent = activeDateLabel;
+      }
 
       daysEl.textContent  = String(Math.floor(diff / 86400000)).padStart(3, '0');
       hoursEl.textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
@@ -211,8 +272,13 @@ import {
     }
 
     tick();
-    setInterval(tick, 1000);
-    loadTimerOverride();
+    if (countdownTimerId) clearInterval(countdownTimerId);
+    countdownTimerId = setInterval(tick, 1000);
+    loadTimerOverride().then(tick);
+
+    document.addEventListener('timers-changed', () => {
+      loadTimerOverride().then(tick);
+    });
   }
 
   /* ═══════════ INIT ═══════════ */

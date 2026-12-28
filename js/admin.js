@@ -28,6 +28,32 @@ if (!auth || !db) {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
 
+  const safeImgUrl = u => {
+    if (typeof window.safeUrl === "function") return window.safeUrl(u);
+    try {
+      const v = String(u || "").trim();
+      if (!v) return "";
+      const url = new URL(v);
+      return (url.protocol === "https:" || url.protocol === "http:") ? url.href : "";
+    } catch (e) { return ""; }
+  };
+
+  const makeSlug = (text, prefix) => {
+    const slug = String(text || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return slug || `${prefix}-${Date.now()}`;
+  };
+
+  const parseSlot = val => {
+    if (val === null || val === undefined || val === "") return 999;
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 999;
+  };
+
+  let catalogCache = [];
+  let usersCache = [];
+  let editingMovieId = null; // original Firestore doc id while editing a catalog item
+  let editingTimerId = null; // original Firestore doc id while editing a timer
+
   async function isAdmin(user) {
     if (!user) return false;
     if ((user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()) return true;
@@ -128,6 +154,9 @@ if (!auth || !db) {
         getDocs(collection(db, "movies"))
       ]);
 
+      const movies = moviesSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const movieIds = new Set(movies.map(m => m.id));
+
       const set = (id, val) => { const el = $(id); if (el) el.textContent = val; };
       set("adminStatUsers", usersSnap.size);
       set("adminStatMovies", moviesSnap.size);
@@ -135,26 +164,30 @@ if (!auth || !db) {
       let totalWatched = 0, totalFavs = 0;
       const watchCount = {};
 
-      for (const u of usersSnap.docs.slice(0, 100)) {
-        try {
-          const t = await getDoc(doc(db, "users", u.id, "private", "tracker"));
-          if (t.exists()) {
-            const data = t.data();
-            const w = data.watched || {};
-            Object.entries(w).forEach(([k, v]) => {
-              if (v) { watchCount[k] = (watchCount[k] || 0) + 1; totalWatched++; }
-            });
-            totalFavs += Object.values(data.favorites || {}).filter(Boolean).length;
+      // Fetch trackers in parallel instead of sequentially (avoids N+1 latency)
+      const trackerResults = await Promise.allSettled(
+        usersSnap.docs.slice(0, 100).map(u => getDoc(doc(db, "users", u.id, "private", "tracker")))
+      );
+      trackerResults.forEach(res => {
+        if (res.status !== "fulfilled" || !res.value.exists()) return;
+        const data = res.value.data();
+        const w = data.watched || {};
+        Object.entries(w).forEach(([k, v]) => {
+          if (v && movieIds.has(k)) {
+            watchCount[k] = (watchCount[k] || 0) + 1;
+            totalWatched++;
           }
-        } catch (e) {}
-      }
+        });
+        Object.entries(data.favorites || {}).forEach(([k, v]) => {
+          if (v && movieIds.has(k)) totalFavs++;
+        });
+      });
 
       set("adminStatWatched", totalWatched);
       set("adminStatFavs", totalFavs);
 
       const top = Object.entries(watchCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
       const max = top[0] ? top[0][1] : 1;
-      const movies = moviesSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
       const topEl = $("adminTopMovies");
       if (topEl) {
@@ -206,12 +239,12 @@ if (!auth || !db) {
           const poster = r.poster_path
             ? "https://image.tmdb.org/t/p/w300" + r.poster_path
             : "https://placehold.co/300x450/0d1422/00e5ff?text=No+Poster";
-          const year = (r.release_date || r.first_air_date || "").slice(0, 4);
-          return `<div class="tmdb-result" data-tmdb-id="${r.id}">
-            <img src="${poster}" alt="">
+          const year = esc((r.release_date || r.first_air_date || "").slice(0, 4));
+          return `<div class="tmdb-result" data-tmdb-id="${esc(r.id)}">
+            <img src="${esc(poster)}" alt="${esc(r.title || r.name || "")}">
             <div class="tmdb-result-info">
               <b>${esc(r.title || r.name || "")}</b>
-              <small>${year} • ⭐ ${(r.vote_average || 0).toFixed(1)}</small>
+              <small>${year} • ⭐ ${(Number(r.vote_average) || 0).toFixed(1)}</small>
             </div>
           </div>`;
         }).join("");
@@ -236,20 +269,20 @@ if (!auth || !db) {
       const d = await res.json();
 
       const title = d.title || d.name || "";
-      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const slug = makeSlug(title, type === "tv" ? "series" : "movie");
       const year = (d.release_date || d.first_air_date || "").slice(0, 4);
       const trailer = (d.videos && d.videos.results || []).find(v => v.type === "Trailer" && v.site === "YouTube");
       const cast = ((d.credits && d.credits.cast) || []).slice(0, 10).map(c => c.name).join(", ");
       const genres = (d.genres || []).map(g => g.name).join(", ");
 
       const set = (eid, val) => { const el = $(eid); if (el) el.value = val == null ? "" : val; };
-      editingExistingId = false;
+      editingMovieId = null;
       set("mId", slug);
       set("mTitle", title);
       set("mType", type === "tv" ? "series" : "movie");
       set("mYear", year);
       set("mReleaseDate", d.release_date || d.first_air_date || "");
-      set("mRating", (d.vote_average || 0).toFixed(1));
+      set("mRating", (Number(d.vote_average) || 0).toFixed(1));
       set("mPoster", d.poster_path ? "https://image.tmdb.org/t/p/w500" + d.poster_path : "");
       set("mBackdrop", d.backdrop_path ? "https://image.tmdb.org/t/p/w780" + d.backdrop_path : "");
       set("mTrailer", trailer ? "https://www.youtube.com/watch?v=" + trailer.key : "");
@@ -269,18 +302,26 @@ if (!auth || !db) {
     const user = auth.currentUser;
     const val = id => { const el = $(id); return el ? el.value.trim() : ""; };
     const title = val("mTitle");
-    const id = val("mId") || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const rawId = val("mId");
+    const id = rawId ? makeSlug(rawId, "movie") : (title ? makeSlug(title, "movie") : "");
+
+    const rawRating = parseFloat(val("mRating"));
+    const rating = Number.isFinite(rawRating) ? Math.min(10, Math.max(0, rawRating)) : 0;
+
+    const rawYear = val("mYear");
+    const parsedYear = rawYear !== "" ? parseInt(rawYear, 10) : null;
+    const year = Number.isFinite(parsedYear) ? parsedYear : null;
 
     return {
       id,
       title,
       type: val("mType") || "movie",
-      year: parseInt(val("mYear")) || null,
+      year,
       releaseDate: val("mReleaseDate"),
-      rating: parseFloat(val("mRating")) || 0,
+      rating,
       phase: val("mPhase") || "MCU",
       importance: val("mImportance") || "Important",
-      timelineSlot: parseInt(val("mSlot")) || 999,
+      timelineSlot: parseSlot(val("mSlot")),
       poster: cleanUrl(val("mPoster")),
       backdrop: cleanUrl(val("mBackdrop")),
       trailer: cleanUrl(val("mTrailer")),
@@ -295,8 +336,6 @@ if (!auth || !db) {
     };
   }
 
-  let editingExistingId = false; // true while a catalog item is loaded for editing
-
   async function saveMovie(status) {
     try {
       await requireAdmin();
@@ -305,13 +344,15 @@ if (!auth || !db) {
 
       // Don't silently overwrite a different movie that has the same ID
       const existing = await getDoc(doc(db, "movies", payload.id));
-      if (existing.exists() && !editingExistingId) {
+      if (existing.exists() && editingMovieId !== payload.id) {
         throw new Error('A movie with ID "' + payload.id + '" already exists. Edit it from the Catalog, or change the ID.');
       }
 
       await setDoc(doc(db, "movies", payload.id), payload, { merge: true });
-      if (window.logActivity) {
-        window.logActivity(status === "draft" ? "Save Draft" : "Publish Movie", payload.id + " — " + payload.title);
+
+      // If the admin renamed the ID of an existing movie, remove the old doc to prevent orphans
+      if (editingMovieId && editingMovieId !== payload.id) {
+        await deleteDoc(doc(db, "movies", editingMovieId));
       }
 
       const statusEl = $("movieFormStatus");
@@ -320,7 +361,7 @@ if (!auth || !db) {
         statusEl.style.color = "var(--success)";
       }
       adminToast(status === "draft" ? "📝 Draft saved" : "✅ Published!");
-      editingExistingId = true;
+      editingMovieId = payload.id;
       document.dispatchEvent(new CustomEvent("movies-changed"));
     } catch (e) {
       console.error(e);
@@ -339,63 +380,69 @@ if (!auth || !db) {
     const typeEl = $("mType"); if (typeEl) typeEl.value = "movie";
     const impEl = $("mImportance"); if (impEl) impEl.value = "Important";
     const statusEl = $("movieFormStatus"); if (statusEl) statusEl.textContent = "";
-    editingExistingId = false;
+    editingMovieId = null;
   }
 
   /* ═══════════ CATALOG ═══════════ */
+  function renderCatalog() {
+    const searchEl = $("catalogSearch");
+    const filterEl = $("catalogFilter");
+    const search = searchEl ? searchEl.value.toLowerCase().trim() : "";
+    const filter = filterEl ? filterEl.value : "all";
+
+    const filtered = catalogCache.filter(x => {
+      if (search && !((x.id + " " + (x.title || "")).toLowerCase().includes(search))) return false;
+      if (filter === "published" && x.status === "draft") return false;
+      if (filter === "draft" && x.status !== "draft") return false;
+      return true;
+    });
+
+    const listEl = $("catalogList");
+    if (!listEl) return;
+
+    if (!filtered.length) {
+      listEl.innerHTML = "<p style='padding:20px;text-align:center;opacity:0.6'>No movies found.</p>";
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(x => {
+      const badge = x.status === "draft"
+        ? '<span class="badge badge-draft">DRAFT</span>'
+        : '<span class="badge badge-published">LIVE</span>';
+      const thumbSrc = safeImgUrl(x.poster);
+      const slot = parseSlot(x.timelineSlot);
+      return `<div class="admin-row">
+        <div class="admin-row-content">
+          ${thumbSrc ? `<img class="admin-row-thumb" src="${esc(thumbSrc)}" onerror="this.style.display='none'" alt="">` : ""}
+          <div class="admin-row-text">
+            <b>${esc(x.title || x.id)}</b>
+            <small>${esc(x.type || "movie")} • Slot ${slot < 999 ? slot : "?"} • ${badge}</small>
+          </div>
+        </div>
+        <div class="admin-row-actions">
+          <button type="button" data-catalog-edit="${esc(x.id)}">✏️ Edit</button>
+          <button type="button" class="danger" data-catalog-delete="${esc(x.id)}">🗑️</button>
+        </div>
+      </div>`;
+    }).join("");
+
+    listEl.querySelectorAll("[data-catalog-edit]").forEach(btn => {
+      btn.onclick = () => editMovie(btn.dataset.catalogEdit);
+    });
+    listEl.querySelectorAll("[data-catalog-delete]").forEach(btn => {
+      btn.onclick = () => deleteMovie(btn.dataset.catalogDelete);
+    });
+  }
+
   async function loadCatalog() {
     try {
       await requireAdmin();
       const snap = await getDocs(collection(db, "movies"));
       const items = [];
       snap.forEach(d => items.push({ id: d.id, ...d.data() }));
-      items.sort((a, b) => (a.timelineSlot || 999) - (b.timelineSlot || 999));
-
-      const searchEl = $("catalogSearch");
-      const filterEl = $("catalogFilter");
-      const search = searchEl ? searchEl.value.toLowerCase() : "";
-      const filter = filterEl ? filterEl.value : "all";
-
-      const filtered = items.filter(x => {
-        if (search && !((x.id + " " + (x.title || "")).toLowerCase().includes(search))) return false;
-        if (filter === "published" && x.status === "draft") return false;
-        if (filter === "draft" && x.status !== "draft") return false;
-        return true;
-      });
-
-      const listEl = $("catalogList");
-      if (!listEl) return;
-
-      if (!filtered.length) {
-        listEl.innerHTML = "<p style='padding:20px;text-align:center;opacity:0.6'>No movies found.</p>";
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(x => {
-        const badge = x.status === "draft"
-          ? '<span class="badge badge-draft">DRAFT</span>'
-          : '<span class="badge badge-published">LIVE</span>';
-        return `<div class="admin-row">
-          <div class="admin-row-content">
-            <img class="admin-row-thumb" src="${esc(x.poster || "")}" onerror="this.style.display='none'" alt="">
-            <div class="admin-row-text">
-              <b>${esc(x.title || x.id)}</b>
-              <small>${esc(x.type || "movie")} • Slot ${esc(String(x.timelineSlot || "?"))} • ${badge}</small>
-            </div>
-          </div>
-          <div class="admin-row-actions">
-            <button data-catalog-edit="${esc(x.id)}">✏️ Edit</button>
-            <button class="danger" data-catalog-delete="${esc(x.id)}">🗑️</button>
-          </div>
-        </div>`;
-      }).join("");
-
-      listEl.querySelectorAll("[data-catalog-edit]").forEach(btn => {
-        btn.onclick = () => editMovie(btn.dataset.catalogEdit);
-      });
-      listEl.querySelectorAll("[data-catalog-delete]").forEach(btn => {
-        btn.onclick = () => deleteMovie(btn.dataset.catalogDelete);
-      });
+      items.sort((a, b) => parseSlot(a.timelineSlot) - parseSlot(b.timelineSlot) || (a.title || "").localeCompare(b.title || ""));
+      catalogCache = items;
+      renderCatalog();
     } catch (e) {
       console.error(e);
       adminToast(e.message, true);
@@ -418,7 +465,7 @@ if (!auth || !db) {
       set("mRating", x.rating);
       set("mPhase", x.phase);
       set("mImportance", x.importance || "Important");
-      set("mSlot", x.timelineSlot);
+      set("mSlot", x.timelineSlot === 999 ? "" : x.timelineSlot);
       set("mPoster", x.poster);
       set("mBackdrop", x.backdrop);
       set("mTrailer", x.trailer);
@@ -428,7 +475,7 @@ if (!auth || !db) {
       set("mCast", x.cast);
       set("mGenres", x.genres);
 
-      editingExistingId = true;
+      editingMovieId = x.id;
       switchAdminTab("add");
       adminToast("✓ Loaded for editing");
     } catch (e) {
@@ -442,7 +489,6 @@ if (!auth || !db) {
       await requireAdmin();
       if (!confirm('Delete "' + id + '"?')) return;
       await deleteDoc(doc(db, "movies", id));
-      if (window.logActivity) window.logActivity("Delete Movie", id);
       adminToast("🗑️ Deleted");
       loadCatalog();
       document.dispatchEvent(new CustomEvent("movies-changed"));
@@ -453,6 +499,14 @@ if (!auth || !db) {
   }
 
   /* ═══════════ TIMERS (FIXED & EDITABLE) ═══════════ */
+  function clearTimerForm() {
+    ["timerTitle", "timerDate", "timerPoster", "timerSubtitle"].forEach(id => {
+      const el = $(id); if (el) el.value = "";
+    });
+    const statusEl = $("timerStatus"); if (statusEl) statusEl.textContent = "";
+    editingTimerId = null;
+  }
+
   async function loadTimers() {
     try {
       await requireAdmin();
@@ -478,8 +532,8 @@ if (!auth || !db) {
             </div>
           </div>
           <div class="admin-row-actions">
-            <button data-timer-edit="${esc(t.id)}">✏️ Edit</button>
-            <button class="danger" data-timer-delete="${esc(t.id)}">🗑️</button>
+            <button type="button" data-timer-edit="${esc(t.id)}">✏️ Edit</button>
+            <button type="button" class="danger" data-timer-delete="${esc(t.id)}">🗑️</button>
           </div>
         </div>`;
       }).join("");
@@ -488,6 +542,7 @@ if (!auth || !db) {
         btn.onclick = () => {
           const timer = timers.find(t => t.id === btn.dataset.timerEdit);
           if (timer) {
+            editingTimerId = timer.id;
             $("timerTitle").value = timer.title || "";
             
             // ⚡ FIX: Proper Date parsing for datetime-local input
@@ -515,10 +570,18 @@ if (!auth || !db) {
 
       listEl.querySelectorAll("[data-timer-delete]").forEach(btn => {
         btn.onclick = async () => {
-          if (!confirm("Delete this timer?")) return;
-          await deleteDoc(doc(db, "timers", btn.dataset.timerDelete));
-          loadTimers();
-          if (window.showToast) window.showToast("✓ Timer deleted");
+          try {
+            await requireAdmin();
+            if (!confirm("Delete this timer?")) return;
+            await deleteDoc(doc(db, "timers", btn.dataset.timerDelete));
+            if (editingTimerId === btn.dataset.timerDelete) clearTimerForm();
+            loadTimers();
+            document.dispatchEvent(new CustomEvent("timers-changed"));
+            if (window.showToast) window.showToast("✓ Timer deleted");
+          } catch (e) {
+            console.error(e);
+            adminToast(e.message, true);
+          }
         };
       });
     } catch (e) {
@@ -536,14 +599,19 @@ if (!auth || !db) {
       const date = dateEl ? dateEl.value : "";
       if (!title || !date) throw new Error("Title and date are required.");
 
-      let id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const parsedDate = new Date(date);
+      if (!Number.isFinite(parsedDate.getTime())) throw new Error("Please select a valid date and time.");
+
+      const id = editingTimerId || makeSlug(title, "timer");
       const posterEl = $("timerPoster");
       const subtitleEl = $("timerSubtitle");
+      const poster = cleanUrl(posterEl ? posterEl.value : "");
 
       await setDoc(doc(db, "timers", id), {
-        id, title,
-        targetDate: new Date(date).toISOString(),
-        poster: posterEl ? posterEl.value.trim() : "",
+        id,
+        title,
+        targetDate: parsedDate.toISOString(),
+        poster,
         subtitle: subtitleEl ? subtitleEl.value.trim() : "",
         updatedAt: serverTimestamp()
       }, { merge: true });
@@ -552,12 +620,11 @@ if (!auth || !db) {
       if (statusEl) { statusEl.textContent = "✓ Timer saved successfully!"; statusEl.style.color = "var(--success)"; }
       adminToast("✓ Timer saved");
       
-      $("timerTitle").value = "";
-      $("timerDate").value = "";
-      $("timerPoster").value = "";
-      $("timerSubtitle").value = "";
+      clearTimerForm();
+      if (statusEl) { statusEl.textContent = "✓ Timer saved successfully!"; statusEl.style.color = "var(--success)"; }
       
       loadTimers();
+      document.dispatchEvent(new CustomEvent("timers-changed"));
     } catch (e) {
       console.error(e);
       const statusEl = $("timerStatus");
@@ -568,6 +635,7 @@ if (!auth || !db) {
 
   /* ═══════════ FEEDBACK ═══════════ */
   async function loadFeedback() {
+    const listEl = $("feedbackList");
     try {
       await requireAdmin();
       const snap = await getDocs(collection(db, "feedbacks"));
@@ -577,7 +645,6 @@ if (!auth || !db) {
       const ts = x => (x.createdAt && typeof x.createdAt.toMillis === "function") ? x.createdAt.toMillis() : 0;
       items.sort((a, b) => ts(b) - ts(a));
 
-      const listEl = $("feedbackList");
       if (!listEl) return;
 
       if (!items.length) {
@@ -585,7 +652,12 @@ if (!auth || !db) {
         return;
       }
 
-      listEl.innerHTML = items.slice(0, 100).map(x => {
+      const shown = items.slice(0, 100);
+      const notice = items.length > 100
+        ? `<p style="padding:8px 12px;font-size:0.75rem;opacity:0.65">Showing latest 100 of ${items.length} feedback messages.</p>`
+        : "";
+
+      listEl.innerHTML = notice + shown.map(x => {
         const when = ts(x) ? new Date(ts(x)).toLocaleString() : "";
         return `<div class="admin-row">
           <div class="admin-row-content">
@@ -595,67 +667,99 @@ if (!auth || !db) {
               <div style="margin-top:6px;white-space:pre-wrap;word-break:break-word;font-size:0.85rem">${esc(x.message || "")}</div>
             </div>
           </div>
+          <div class="admin-row-actions">
+            <button type="button" class="danger" data-feedback-delete="${esc(x.id)}">🗑️</button>
+          </div>
         </div>`;
       }).join("");
+
+      listEl.querySelectorAll("[data-feedback-delete]").forEach(btn => {
+        btn.onclick = async () => {
+          try {
+            await requireAdmin();
+            if (!confirm("Delete this feedback message?")) return;
+            await deleteDoc(doc(db, "feedbacks", btn.dataset.feedbackDelete));
+            adminToast("🗑️ Feedback deleted");
+            loadFeedback();
+          } catch (e) {
+            console.error(e);
+            adminToast(e.message, true);
+          }
+        };
+      });
     } catch (e) {
       console.error(e);
+      if (listEl) listEl.innerHTML = `<p style="color:var(--danger);padding:20px">${esc(e.message)}</p>`;
       adminToast(e.message, true);
     }
   }
 
   /* ═══════════ USERS ═══════════ */
+  function renderUsers() {
+    const searchEl = $("userSearch");
+    const search = searchEl ? searchEl.value.toLowerCase().trim() : "";
+    const filtered = usersCache.filter(u =>
+      ((u.displayName || "") + " " + (u.email || "")).toLowerCase().includes(search)
+    );
+
+    const listEl = $("userList");
+    if (!listEl) return;
+
+    if (!filtered.length) {
+      listEl.innerHTML = "<p style='padding:20px;text-align:center;opacity:0.6'>No users.</p>";
+      return;
+    }
+
+    const currentUid = auth.currentUser ? auth.currentUser.uid : "";
+
+    listEl.innerHTML = filtered.map(u => {
+      const initial = esc((u.displayName || u.email || "U").charAt(0).toUpperCase());
+      const photoUrl = safeImgUrl(u.photoURL);
+      const avatar = photoUrl
+        ? `<img src="${esc(photoUrl)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">`
+        : initial;
+      const isPrimaryAdmin = (u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+      const isSelf = u.id === currentUid;
+      const isAdm = u.role === "admin" || isPrimaryAdmin;
+      const roleBadge = isAdm
+        ? '<span class="badge badge-admin">ADMIN</span>'
+        : '<span class="badge badge-user">USER</span>';
+      const roleBtn = isPrimaryAdmin
+        ? '<span class="badge badge-admin" title="Primary admin email">OWNER</span>'
+        : isSelf
+          ? '<span class="badge badge-user" title="Cannot demote yourself">YOU</span>'
+          : isAdm
+            ? '<button type="button" data-user-demote="' + esc(u.id) + '">⬇ Demote</button>'
+            : '<button type="button" data-user-promote="' + esc(u.id) + '">⬆ Promote</button>';
+
+      return `<div class="admin-row">
+        <div class="admin-row-content">
+          <div style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#000;font-weight:800;overflow:hidden;flex-shrink:0">${avatar}</div>
+          <div class="admin-row-text">
+            <b>${esc(u.displayName || "User")}</b>
+            <small>${esc(u.email || "")}</small>
+          </div>
+        </div>
+        <div class="admin-row-actions">${roleBadge}${roleBtn}</div>
+      </div>`;
+    }).join("");
+
+    listEl.querySelectorAll("[data-user-promote]").forEach(btn => {
+      btn.onclick = () => setUserRole(btn.dataset.userPromote, "admin");
+    });
+    listEl.querySelectorAll("[data-user-demote]").forEach(btn => {
+      btn.onclick = () => setUserRole(btn.dataset.userDemote, "user");
+    });
+  }
+
   async function loadUsers() {
     try {
       await requireAdmin();
       const snap = await getDocs(collection(db, "users"));
       const users = [];
       snap.forEach(d => users.push({ id: d.id, ...d.data() }));
-
-      const searchEl = $("userSearch");
-      const search = searchEl ? searchEl.value.toLowerCase() : "";
-      const filtered = users.filter(u =>
-        ((u.displayName || "") + " " + (u.email || "")).toLowerCase().includes(search)
-      );
-
-      const listEl = $("userList");
-      if (!listEl) return;
-
-      if (!filtered.length) {
-        listEl.innerHTML = "<p style='padding:20px;text-align:center;opacity:0.6'>No users.</p>";
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(u => {
-        const initial = esc((u.displayName || u.email || "U").charAt(0).toUpperCase());
-        const avatar = u.photoURL
-          ? '<img src="' + esc(u.photoURL) + '" style="width:100%;height:100%;object-fit:cover;border-radius:50%" alt="">'
-          : initial;
-        const isAdm = u.role === "admin";
-        const roleBadge = isAdm
-          ? '<span class="badge badge-admin">ADMIN</span>'
-          : '<span class="badge badge-user">USER</span>';
-        const roleBtn = isAdm
-          ? '<button data-user-demote="' + esc(u.id) + '">⬇ Demote</button>'
-          : '<button data-user-promote="' + esc(u.id) + '">⬆ Promote</button>';
-
-        return `<div class="admin-row">
-          <div class="admin-row-content">
-            <div style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--primary),var(--secondary));color:#000;font-weight:800;overflow:hidden;flex-shrink:0">${avatar}</div>
-            <div class="admin-row-text">
-              <b>${esc(u.displayName || "User")}</b>
-              <small>${esc(u.email || "")}</small>
-            </div>
-          </div>
-          <div class="admin-row-actions">${roleBadge}${roleBtn}</div>
-        </div>`;
-      }).join("");
-
-      listEl.querySelectorAll("[data-user-promote]").forEach(btn => {
-        btn.onclick = () => setUserRole(btn.dataset.userPromote, "admin");
-      });
-      listEl.querySelectorAll("[data-user-demote]").forEach(btn => {
-        btn.onclick = () => setUserRole(btn.dataset.userDemote, "user");
-      });
+      usersCache = users;
+      renderUsers();
     } catch (e) {
       console.error(e);
       adminToast(e.message, true);
@@ -664,9 +768,11 @@ if (!auth || !db) {
 
   async function setUserRole(uid, role) {
     try {
-      await requireAdmin();
+      const me = await requireAdmin();
+      if (uid === me.uid && role !== "admin") {
+        throw new Error("You cannot demote your own account.");
+      }
       await updateDoc(doc(db, "users", uid), { role, updatedAt: serverTimestamp() });
-      if (window.logActivity) window.logActivity("User Role Update", uid + " → " + role);
       adminToast("✓ Role updated to " + role);
       loadUsers();
     } catch (e) {
@@ -705,26 +811,19 @@ if (!auth || !db) {
   if (formClear) formClear.addEventListener("click", clearMovieForm);
 
   const catalogSearch = $("catalogSearch");
-  if (catalogSearch) catalogSearch.addEventListener("input", loadCatalog);
+  if (catalogSearch) catalogSearch.addEventListener("input", renderCatalog);
 
   const catalogFilter = $("catalogFilter");
-  if (catalogFilter) catalogFilter.addEventListener("change", loadCatalog);
+  if (catalogFilter) catalogFilter.addEventListener("change", renderCatalog);
 
   const timerSave = $("timerSave");
   if (timerSave) timerSave.addEventListener("click", saveTimer);
 
   const timerClear = $("timerClear");
-  if (timerClear) {
-    timerClear.addEventListener("click", () => {
-      ["timerTitle", "timerDate", "timerPoster", "timerSubtitle"].forEach(id => {
-        const el = $(id); if (el) el.value = "";
-      });
-      const statusEl = $("timerStatus"); if (statusEl) statusEl.textContent = "";
-    });
-  }
+  if (timerClear) timerClear.addEventListener("click", clearTimerForm);
 
   const userSearch = $("userSearch");
-  if (userSearch) userSearch.addEventListener("input", loadUsers);
+  if (userSearch) userSearch.addEventListener("input", renderUsers);
 
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") {

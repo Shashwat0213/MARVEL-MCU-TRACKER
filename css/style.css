@@ -1230,6 +1230,7 @@ footer {
 }
 
 .movie-modal-content {
+  position: relative;
   width: min(1050px, 96vw);
   max-height: 90vh;
   display: grid;
@@ -1880,43 +1881,8 @@ footer {
 }
 
 
-/* ═══════════ ANIMATIONS ═══════════ */
-@keyframes gridMove {
-  from { transform: translateY(0); }
-  to { transform: translateY(40px); }
-}
-
-@keyframes heroSpin {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes cardFadeIn {
-  from { opacity: 0; transform: translateY(20px) scale(.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-.movie-card { animation: cardFadeIn .5s ease backwards; }
-.movie-card:nth-child(1) { animation-delay: .02s; }
-.movie-card:nth-child(2) { animation-delay: .04s; }
-.movie-card:nth-child(3) { animation-delay: .06s; }
-.movie-card:nth-child(4) { animation-delay: .08s; }
-.movie-card:nth-child(5) { animation-delay: .10s; }
-.movie-card:nth-child(6) { animation-delay: .12s; }
-.movie-card:nth-child(7) { animation-delay: .14s; }
-.movie-card:nth-child(8) { animation-delay: .16s; }
-.movie-card:nth-child(9) { animation-delay: .18s; }
-.movie-card:nth-child(10) { animation-delay: .20s; }
-
+/* ═══════════ WATCH URL BUTTON ═══════════ */
+.watch-url-btn { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
 
 /* ═══════════ RESPONSIVE ═══════════ */
 @media (max-width: 1000px) {
@@ -1928,15 +1894,15 @@ footer {
 @media (max-width: 700px) {
   .container { width: 96%; padding: 15px 0 30px; }
   .logo { font-size: 1.4rem; }
-  .powered { font-size: .6rem; letter-spacing: 2px; }
+  .powered { font-size: .62rem; letter-spacing: 2px; }
 
   .movie-list { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .poster-container { height: 280px; }
   .movie-info { padding: 10px; }
-  .movie-title { font-size: .72rem; min-height: 35px; }
-  .meta-item { font-size: .48rem; padding: 5px 6px; }
-  .watch-label { font-size: .5rem; }
-  .watch-checkbox { width: 14px; height: 14px; }
+  .movie-title { font-size: .78rem; min-height: 36px; }
+  .meta-item { font-size: .58rem; padding: 5px 7px; }
+  .watch-label { font-size: .62rem; }
+  .watch-checkbox { width: 15px; height: 15px; }
 
   .movie-modal-content {
     grid-template-columns: 1fr;
@@ -1947,13 +1913,13 @@ footer {
   }
   .movie-modal-poster { height: 380px; }
   .movie-modal-title { font-size: 1.15rem; }
-  .movie-modal-description { font-size: .8rem; }
+  .movie-modal-description { font-size: .85rem; }
 
   .movie-modal-btn {
     flex: 1;
     min-width: 120px;
     padding: 10px 12px;
-    font-size: .58rem;
+    font-size: .65rem;
   }
 
   .premium-hero { padding: 25px 20px; }
@@ -1972,17 +1938,18 @@ footer {
 @media (max-width: 420px) {
   .movie-list { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .poster-container { height: 250px; }
-  .movie-info { padding: 8px; }
-  .movie-title { font-size: .62rem; min-height: 30px; margin-bottom: 6px; }
-  .meta-item { font-size: .4rem; padding: 4px 5px; }
-  .watch-label { font-size: .4rem; }
-  .watch-checkbox { width: 12px; height: 12px; }
-  .favorite-btn { width: 28px; height: 28px; font-size: 13px; }
-  .phase-badge { font-size: .35rem; padding: 3px 5px; }
+  .movie-info { padding: 9px; }
+  .movie-title { font-size: .72rem; min-height: 32px; margin-bottom: 6px; }
+  .meta-item { font-size: .56rem; padding: 4px 6px; }
+  .watch-label { font-size: .58rem; gap: 5px; }
+  .watch-checkbox { width: 14px; height: 14px; }
+  .favorite-btn, .drop-btn { width: 32px; height: 32px; font-size: 14px; }
+  .drop-btn { top: 48px !important; }
+  .phase-badge { font-size: .52rem; padding: 4px 6px; }
 
   .v3-mini-stats { grid-template-columns: repeat(3, 1fr); }
   .v3-card { padding: 15px; }
 
   .movie-modal-poster { height: 300px; }
-  .movie-modal-meta span { font-size: .5rem; padding: 5px 7px; }
+  .movie-modal-meta span { font-size: .58rem; padding: 5px 7px; }
 }

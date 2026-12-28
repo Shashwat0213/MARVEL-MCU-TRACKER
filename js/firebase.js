@@ -29,16 +29,32 @@ window.escapeHTML = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({
 }[c]));
 window.escapeAttr = window.escapeHTML;
 
+window.safeUrl = (u) => {
+  try {
+    const raw = String(u || "").trim();
+    if (!raw) return "";
+    const url = new URL(raw);
+    return (url.protocol === "https:" || url.protocol === "http:") ? url.href : "";
+  } catch (e) {
+    return "";
+  }
+};
+
 window.setSyncStatus = (msg, type) => {
   console.log(`[Sync Status]: ${msg} (${type})`);
 };
 
+let toastTimer = null;
 window.showToast = (msg, type) => {
   const toast = document.getElementById("toast");
   if (!toast) return;
+  if (toastTimer) clearTimeout(toastTimer);
   toast.textContent = msg;
-  toast.className = "toast show " + (type === "error" ? "error" : "");
-  setTimeout(() => { toast.className = "toast"; }, 3000);
+  toast.className = "toast show" + (type === "error" ? " error" : "");
+  toastTimer = setTimeout(() => {
+    toast.className = "toast";
+    toastTimer = null;
+  }, 3000);
 };
 
-console.log("✅ Firebase initialized"); 
+console.log("✅ Firebase initialized");

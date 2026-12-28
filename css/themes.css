@@ -170,10 +170,52 @@ body.light-mode {
 }
 
 body.light-mode::before { opacity: 0.03; filter: invert(1); }
-body.light-mode .panel { background: #ffffff; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
-body.light-mode .movie-card { background: #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+body.light-mode::after { background: radial-gradient(circle at center, transparent 30%, rgba(15,23,42,.08) 100%); }
+body.light-mode .logo { color: #0f172a; text-shadow: none; }
+body.light-mode .powered { color: var(--primary); text-shadow: none; }
+body.light-mode .header-buttons-box { background: rgba(255,255,255,0.88); border-color: #cbd5e1; }
+body.light-mode .auth-user { background: #f1f5f9; border-color: #cbd5e1; }
+body.light-mode .auth-logout-btn,
+body.light-mode .top-btn { color: #0f172a; border-color: #cbd5e1; background: rgba(15,23,42,0.04); }
+body.light-mode .premium-hero { background: linear-gradient(120deg, #ffffff, #e0f2fe); border-color: #cbd5e1; }
+body.light-mode .premium-hero::after { background: linear-gradient(90deg, rgba(255,255,255,.78), transparent 80%); }
+body.light-mode .hero-title { background: linear-gradient(90deg, #0f172a, var(--primary)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+body.light-mode .hero-copy { color: #334155; }
+body.light-mode .hero-kicker { color: var(--primary); }
+body.light-mode .theme-switcher,
+body.light-mode .theme-poster-strip { background: #ffffff; border-color: #cbd5e1; }
+body.light-mode .theme-choice { color: #334155; border-color: #cbd5e1; background: #f8fafc; }
+body.light-mode .theme-choice.active { border-color: var(--primary); color: var(--primary); background: rgba(2,132,199,0.1); }
+body.light-mode .v3-card { background: #ffffff; border-color: #cbd5e1; box-shadow: 0 8px 24px rgba(15,23,42,0.06); }
+body.light-mode .v3-greeting p { color: #475569; }
+body.light-mode .v3-mini-stat { background: #f1f5f9; border-color: #e2e8f0; }
+body.light-mode .v3-mini-stat strong { color: var(--primary); }
+body.light-mode .v3-progress-track,
+body.light-mode .progress { background: #e2e8f0; border-color: #cbd5e1; }
+body.light-mode .v3-profile-edit input { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+body.light-mode .panel { background: #ffffff; box-shadow: 0 10px 30px rgba(0,0,0,0.06); border-color: #cbd5e1; }
+body.light-mode .stat-card { background: #f8fafc; border-color: #e2e8f0; }
+body.light-mode .movie-card { background: #ffffff; box-shadow: 0 4px 15px rgba(0,0,0,0.06); border-color: #cbd5e1; }
 body.light-mode .movie-title { color: #0f172a; }
+body.light-mode .movie-type-badge { border-color: #cbd5e1; color: #334155; }
 body.light-mode .meta-item { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
 body.light-mode .search-box input { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+body.light-mode .filter-btn { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+body.light-mode .filter-btn:hover { color: #0f172a; }
+body.light-mode .filter-btn.active { color: #ffffff; }
+body.light-mode .empty-state { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+body.light-mode .movie-modal-content { background: #ffffff; border-color: #cbd5e1; }
+body.light-mode .movie-modal-title { color: #0f172a; text-shadow: none; }
+body.light-mode .movie-modal-meta span { background: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+body.light-mode .movie-modal-description { color: #334155; }
+body.light-mode .movie-modal-actions { border-top-color: #e2e8f0; }
+body.light-mode .favorite-modal-btn { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
 body.light-mode .auth-card { background: #ffffff; border-color: #cbd5e1; }
+body.light-mode .auth-card p { color: #475569; }
+body.light-mode .auth-tab { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+body.light-mode .auth-tab.active { color: #0f172a; background: rgba(2,132,199,0.1); }
 body.light-mode .auth-field input { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+body.light-mode .feedback-box { background: #ffffff; border-color: #cbd5e1; }
+body.light-mode .feedback-box h2 { color: #0f172a; }
+body.light-mode .feedback-box textarea { background: #f1f5f9; color: #0f172a; border-color: #cbd5e1; }
+body.light-mode #closeFeedbackBtn { color: #0f172a !important; border-color: #cbd5e1 !important; }
