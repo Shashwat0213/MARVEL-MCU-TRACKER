@@ -5,7 +5,9 @@
 
 import {
   collection,
-  getDocs
+  getDocs,
+  query,
+  where
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const db = window.__mcuDb;
@@ -59,14 +61,12 @@ if (!db) {
   async function loadMoviesFromFirestore() {
     try {
       loadError = false;
-      const snap = await getDocs(collection(db, "movies"));
+      const q = query(collection(db, "movies"), where("status", "==", "published"));
+      const snap = await getDocs(q);
       const movies = [];
       snap.forEach(d => {
         const data = d.data();
-        // Sirf published movies dikhao
-        if (!data.status || data.status === "published") {
-          movies.push({ id: d.id, ...data });
-        }
+        movies.push({ id: d.id, ...data });
       });
       allMovies = movies;
       window.__mcuMovies = movies;
