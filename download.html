@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#05070d">
+<title>Download Marvel MCU Tracker — Android App</title>
+<meta name="description" content="Download the latest native Android APK for Marvel MCU Tracker. 90Hz/120Hz smooth UI, MX-style built-in video player, 8x fast resumable downloads, real-time Firebase sync &amp; OTA updates.">
+
+<!-- Open Graph / WhatsApp / Telegram Preview -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Marvel MCU Tracker">
+<meta property="og:title" content="Download Marvel MCU Tracker — Native Android App">
+<meta property="og:description" content="Get the official MCU Tracker Android APK (~18 MB). Smooth 90/120Hz UI, built-in MX-style video player, fast resumable downloads &amp; real-time sync with the website.">
+<meta property="og:url" content="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/download.html">
+<meta property="og:image" content="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/og-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<!-- Twitter Card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Download Marvel MCU Tracker — Native Android App">
+<meta name="twitter:description" content="Official MCU Tracker Android APK with built-in MX-style video player, fast resumable downloads &amp; real-time cloud sync.">
+<meta name="twitter:image" content="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/og-preview.jpg">
+
+<link rel="icon" type="image/png" href="mcu_tracker_icon_192x192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #121c33 0%, #05070d 65%);
+    color: #f8fafc;
+    font-family: 'Orbitron', system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    width: 100%;
+    max-width: 480px;
+    background: rgba(15, 22, 38, 0.94);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+    text-align: center;
+  }
+  .banner {
+    width: 100%;
+    display: block;
+    aspect-ratio: 1200 / 630;
+    object-fit: cover;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .body { padding: 28px 24px; }
+  .badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 99px;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    color: #34d399;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+  h1 { font-size: 1.45rem; font-weight: 900; margin-bottom: 10px; }
+  p { font-size: 0.76rem; color: #94a3b8; line-height: 1.65; margin-bottom: 22px; }
+  .features {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 22px;
+    text-align: left;
+  }
+  .feat {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 0.65rem;
+    color: #e2e8f0;
+  }
+  .btn-download {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #fff;
+    font-weight: 900;
+    font-size: 0.9rem;
+    text-decoration: none;
+    letter-spacing: 0.6px;
+    margin-bottom: 12px;
+    box-shadow: 0 10px 28px rgba(16, 185, 129, 0.35);
+    transition: transform .15s ease;
+  }
+  .btn-download:hover { transform: translateY(-1px); }
+  .btn-web {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    border-radius: 14px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.1);
+    color: #7dd3fc;
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-decoration: none;
+  }
+  .note { margin: 16px 0 0; font-size: 0.62rem; color: #64748b; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <img class="banner" src="og-preview.jpg" alt="Marvel MCU Tracker Android App">
+    <div class="body">
+      <div class="badge">ANDROID APK • v1.6.0</div>
+      <h1>Marvel MCU Tracker</h1>
+      <p>Track every movie, series &amp; timeline slot across Web &amp; Android in real time. Fast downloads, built-in MX-style video player, and automatic OTA updates.</p>
+      <div class="features">
+        <div class="feat">⚡ 90Hz / 120Hz Smooth UI</div>
+        <div class="feat">🎬 MX-Style Video Player</div>
+        <div class="feat">🚀 8x Fast Downloads</div>
+        <div class="feat">☁️ Live Firebase Sync</div>
+      </div>
+      <a class="btn-download" id="apkDownloadBtn" href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk">
+        ⬇ Download Android APK (~18 MB)
+      </a>
+      <a class="btn-web" href="./">🌐 Open Live Website Instead</a>
+      <p class="note">Install tip: Open the downloaded APK and allow "Install unknown apps" if prompted. Sign in with the same Google account to sync everything.</p>
+    </div>
+  </div>
+</body>
+</html>

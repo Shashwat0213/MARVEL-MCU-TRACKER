@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#05070d">
 <title>Marvel Cinematic Universe Tracker</title>
+<meta name="description" content="Track every MCU movie, series & special in story order with live countdowns, 9 cinematic themes, cloud sync, and native Android app.">
+
+<!-- Open Graph / WhatsApp / Telegram Preview -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MCU Tracker">
+<meta property="og:title" content="⚡ Marvel MCU Tracker — Your MCU. Your Timeline.">
+<meta property="og:description" content="Track every MCU movie, web series & special in story order with real-time cloud sync, live IST countdowns, and a native Android app.">
+<meta property="og:url" content="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/">
+<meta property="og:image" content="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/og-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="⚡ Marvel MCU Tracker — Your MCU. Your Timeline.">
+<meta name="twitter:description" content="Track every MCU movie, series & special in story order with cloud sync, live countdowns & Android app.">
+<meta name="twitter:image" content="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/og-preview.jpg">
 
 <link rel="manifest" href="manifest.json">
 <meta name="mobile-web-app-capable" content="yes">
@@ -111,7 +127,7 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
 </style>
 </head>
 
-<body class="theme-stark">
+<body class="theme-cap">
 
 <!-- 1. LOADING ANIMATION -->
 <div id="mcuLoader">
@@ -219,7 +235,7 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
     <!-- Doomsday Countdown -->
     <section class="doomsday-feature" id="doomsdayCountdown">
         <div class="doomsday-poster-wrap">
-            <img class="doomsday-poster" src="https://images.flickdirect.com/movies/avengers-doomsday/avengers-doomsday-poster.jpg" alt="Avengers: Doomsday poster" onerror="this.onerror=null;this.src='https://image.tmdb.org/t/p/w500/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg';">
+            <img class="doomsday-poster" src="https://images.flickdirect.com/movies/avengers-doomsday/avengers-doomsday-poster.jpg" alt="Avengers: Doomsday poster" onerror="this.onerror=null;this.src='https://placehold.co/500x750/0d1422/ff4444?text=Avengers+Doomsday';">
         </div>
         <div class="doomsday-content">
             <div class="doomsday-kicker">⚠ PHASE 6 • FINAL STORY TARGET</div>
@@ -238,20 +254,22 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
     <!-- Theme Switcher -->
     <section class="theme-switcher">
         <span class="theme-label">Theme:</span>
-        <button type="button" class="theme-choice active" data-hero-theme="stark">🤖 Stark</button>
+        <button type="button" class="theme-choice active" data-hero-theme="cap">🛡️ Cap</button>
         <button type="button" class="theme-choice" data-hero-theme="asgard">🌩️ Asgard</button>
         <button type="button" class="theme-choice" data-hero-theme="hulk">💚 Hulk</button>
         <button type="button" class="theme-choice" data-hero-theme="wakanda">🐾 Wakanda</button>
         <button type="button" class="theme-choice" data-hero-theme="sanctum">🪄 Sanctum</button>
         <button type="button" class="theme-choice" data-hero-theme="doomsday">☠️ Doomsday</button>
         <button type="button" class="theme-choice" data-hero-theme="spiderverse">🕷️ Spider-Verse</button>
+        <button type="button" class="theme-choice" data-hero-theme="deadpool">⚔️ Deadpool</button>
+        <button type="button" class="theme-choice" data-hero-theme="loki">⌛ Loki TVA</button>
     </section>
 
     <section class="theme-poster-strip" aria-live="polite">
-        <img id="themePoster" src="https://image.tmdb.org/t/p/w500/78lPtwv72eTNqFW9COBYI0dWDJa.jpg" alt="Theme poster">
+        <img id="themePoster" src="https://image.tmdb.org/t/p/w500/vSNxAJTlD0r02V9sPYpOjqDZXUK.jpg" alt="Theme poster">
         <div class="theme-poster-info">
-            <strong id="themePosterTitle">Stark Tech</strong>
-            <span id="themePosterSubtitle">Iron Man • Phase 1</span>
+            <strong id="themePosterTitle">Captain America</strong>
+            <span id="themePosterSubtitle">Shield Tech • Phase 1</span>
         </div>
         <span class="theme-poster-chip">CINEMATIC THEME</span>
     </section>
@@ -315,13 +333,15 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
         </section>
         <div class="filter-bar">
             <button type="button" class="filter-btn active" data-filter="all">🎬 All</button>
+            <button type="button" class="filter-btn" data-filter="unwatched">⏳ Unwatched</button>
+            <button type="button" class="filter-btn" data-filter="watched">✅ Watched</button>
+            <button type="button" class="filter-btn" data-filter="favorites">❤️ Favorites</button>
             <button type="button" class="filter-btn" data-filter="movie">🎬 Movies</button>
             <button type="button" class="filter-btn" data-filter="series">📺 Series</button>
             <button type="button" class="filter-btn" data-filter="special">⭐ Specials</button>
-            <button type="button" class="filter-btn" data-filter="watched">✅ Watched</button>
-            <button type="button" class="filter-btn" data-filter="unwatched">⏳ Unwatched</button>
-            <button type="button" class="filter-btn" data-filter="favorites">❤️ Favorites</button>
+            <button type="button" class="filter-btn" data-filter="pre-mcu">🛡️ PRE-MCU</button>
             <button type="button" class="filter-btn" data-filter="dropped">🗑️ Dropped</button>
+            <span id="customCategoryChips" style="display:contents"></span>
             <div class="sort-box">
                 <select id="sortSelect" aria-label="Sort movies">
                     <option value="default">Timeline: Story Order</option>
@@ -358,6 +378,7 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
                 <button type="button" class="movie-modal-btn watch-modal-btn" id="modalWatchBtn">✓ Mark Watched</button>
                 <button type="button" class="movie-modal-btn favorite-modal-btn" id="modalFavoriteBtn">♡ Favorite</button>
                 <button type="button" class="movie-modal-btn favorite-modal-btn" id="modalDropBtn" style="background:#ff3d00; color:#fff;">🗑️ Drop Movie</button>
+                <button type="button" class="movie-modal-btn" id="modalShareBtn" style="background:#2563eb; color:#fff;">📤 Share</button>
             </div>
         </div>
     </div>
@@ -422,7 +443,9 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
                 <div class="form-grid">
                     <input type="text" id="mId" placeholder="Unique ID (auto)" aria-label="Unique ID">
                     <input type="text" id="mTitle" placeholder="Title *" aria-label="Title">
-                    <select id="mType" aria-label="Type"><option value="movie">🎬 Movie</option><option value="series">📺 Series</option><option value="special">⭐ Special</option></select>
+                    <select id="mType" aria-label="Type"><option value="movie">🎬 Movie</option><option value="series">📺 Series</option><option value="special">⭐ Special</option><option value="pre-mcu">🛡️ PRE-MCU</option></select>
+                    <input type="text" id="mCategory" placeholder="Category (e.g. PRE-MCU, X-Men)" list="categoryOptions" aria-label="Custom category">
+                    <datalist id="categoryOptions"><option value="PRE-MCU"></datalist>
                     <input type="number" id="mYear" min="1900" max="2100" placeholder="Year" aria-label="Release year">
                     <input type="date" id="mReleaseDate" aria-label="Release date">
                     <input type="number" id="mRating" min="0" max="10" step="0.1" placeholder="Rating 0-10" aria-label="Rating">
@@ -459,6 +482,15 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
         </div>
 
         <div class="admin-pane" data-admin-pane="timers">
+            <div class="admin-card tmdb-card">
+                <h3>🔍 TMDB Timer Auto-Fill</h3>
+                <div class="tmdb-search-row">
+                    <select id="timerTmdbType" aria-label="TMDB timer media type"><option value="movie">🎬 Movie</option><option value="tv">📺 TV Series</option></select>
+                    <input type="text" id="timerTmdbQuery" placeholder="Search upcoming title…" aria-label="TMDB timer search title">
+                    <button type="button" class="btn btn-primary" id="timerTmdbSearch">🔍 Search</button>
+                </div>
+                <div class="tmdb-results" id="timerTmdbResults"></div>
+            </div>
             <div class="admin-card">
                 <h3>⏱️ Create / Edit Countdown</h3>
                 <p class="timer-editing-notice" id="timerEditingNotice"></p>
@@ -485,6 +517,33 @@ header { display: flex; flex-direction: column; align-items: center; gap: 15px; 
                 <div class="form-actions">
                     <button type="button" class="btn btn-secondary" id="toggleDefaultTimerBtn">🚫 Hide Default Countdown</button>
                 </div>
+            </div>
+            <div class="admin-card">
+                <h3>🎨 Global Default Theme (Web &amp; App)</h3>
+                <p class="timer-hint">Applied automatically to visitors who haven't manually chosen their own theme.</p>
+                <div class="tmdb-search-row">
+                    <select id="adminDefaultThemeSelect" aria-label="Global default theme">
+                        <option value="cap">🛡️ Cap Shield (Default)</option>
+                        <option value="asgard">🌩️ Asgard</option>
+                        <option value="hulk">💚 Hulk Smash</option>
+                        <option value="wakanda">🐾 Wakanda</option>
+                        <option value="sanctum">🪄 Sanctum</option>
+                        <option value="doomsday">☠️ Doomsday</option>
+                        <option value="spiderverse">🕷️ Spider-Verse</option>
+                        <option value="deadpool">⚔️ Deadpool</option>
+                        <option value="loki">⌛ Loki TVA</option>
+                    </select>
+                    <button type="button" class="btn btn-primary" id="adminSaveDefaultTheme">💾 Set Default</button>
+                </div>
+            </div>
+            <div class="admin-card">
+                <h3>🏷️ Custom Categories / Collections</h3>
+                <p class="timer-hint">PRE-MCU is built-in. Add extra collections like X-Men, Sony-Verse, or Defenders.</p>
+                <div class="tmdb-search-row">
+                    <input type="text" id="newCategoryInput" placeholder="New category name…" aria-label="New category name">
+                    <button type="button" class="btn btn-primary" id="addCategoryBtn">➕ Add</button>
+                </div>
+                <div id="customCategoriesList" style="margin-top:10px"></div>
             </div>
         </div>
 

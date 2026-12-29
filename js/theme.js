@@ -12,23 +12,29 @@ import {
 
   /* ═══════════ THEME CONFIG ═══════════ */
   const THEMES = {
-    stark:      { name: 'Stark Tech',   poster: 'https://image.tmdb.org/t/p/w500/78lPtwv72eTNqFW9COBYI0dWDJa.jpg', title: 'Iron Man',          sub: 'Stark Tech • Phase 1' },
-    asgard:     { name: 'Asgard',       poster: 'https://image.tmdb.org/t/p/w500/rzRwTcFvttcN1ZpX2xv4j3tSdJu.jpg', title: 'Thor',              sub: 'Asgard • Phase 1' },
-    hulk:       { name: 'Hulk Smash',   poster: 'https://image.tmdb.org/t/p/w500/gKzYx79y0AQTL4UAk1cBQJ3nvrm.jpg', title: 'The Incredible Hulk', sub: 'Hulk Smash • Phase 1' },
-    wakanda:    { name: 'Wakanda',      poster: 'https://image.tmdb.org/t/p/w500/uxzzxijgPIY7slzFvMotPv8wjKA.jpg', title: 'Black Panther',     sub: 'Wakanda Forever • Phase 3' },
-    sanctum:    { name: 'Sanctum',      poster: 'https://image.tmdb.org/t/p/w500/uGBVj3bEbCoZbDjjl9wTxcygko1.jpg', title: 'Doctor Strange',    sub: 'Sanctum • Phase 3' },
-    doomsday:   { name: 'Doomsday',     poster: 'https://image.tmdb.org/t/p/w500/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg', title: 'Avengers: Doomsday', sub: 'Doomsday • Phase 6' },
-    spiderverse:{ name: 'Spider-Verse', poster: 'https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg', title: 'Spider-Man',        sub: 'Spider-Verse • Phase 4' }
+    cap:         { name: 'Cap Shield',   poster: 'https://image.tmdb.org/t/p/w500/vSNxAJTlD0r02V9sPYpOjqDZXUK.jpg', title: 'Captain America',     sub: 'Shield Tech • Phase 1' },
+    asgard:      { name: 'Asgard',       poster: 'https://image.tmdb.org/t/p/w500/rzRwTcFvttcN1ZpX2xv4j3tSdJu.jpg', title: 'Thor',                sub: 'Asgard • Phase 1' },
+    hulk:        { name: 'Hulk Smash',   poster: 'https://image.tmdb.org/t/p/w500/gKzYx79y0AQTL4UAk1cBQJ3nvrm.jpg', title: 'The Incredible Hulk', sub: 'Hulk Smash • Phase 1' },
+    wakanda:     { name: 'Wakanda',      poster: 'https://image.tmdb.org/t/p/w500/uxzzxijgPIY7slzFvMotPv8wjKA.jpg', title: 'Black Panther',       sub: 'Wakanda Forever • Phase 3' },
+    sanctum:     { name: 'Sanctum',      poster: 'https://image.tmdb.org/t/p/w500/uGBVj3bEbCoZbDjjl9wTxcygko1.jpg', title: 'Doctor Strange',      sub: 'Sanctum • Phase 3' },
+    doomsday:    { name: 'Doomsday',     poster: 'https://images.flickdirect.com/movies/avengers-doomsday/avengers-doomsday-poster.jpg', title: 'Avengers: Doomsday', sub: 'Doomsday • Phase 6' },
+    spiderverse: { name: 'Spider-Verse', poster: 'https://image.tmdb.org/t/p/w500/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg', title: 'Spider-Man',          sub: 'Spider-Verse • Phase 4' },
+    deadpool:    { name: 'Deadpool',     poster: 'https://image.tmdb.org/t/p/w500/8cdWjvZQUExUUTzyp4t6EDMubfO.jpg', title: 'Deadpool & Wolverine', sub: 'Merc Crimson • Multiverse' },
+    loki:        { name: 'Loki TVA',     poster: 'https://image.tmdb.org/t/p/w500/voHUmluYmKyleFkTu3lOXQG702u.jpg', title: 'Loki',                sub: 'TVA Timeline • Phase 4-5' }
   };
+  window.__MCU_THEMES = THEMES;
 
-  const DEFAULT_THEME = 'stark';
+  const DEFAULT_THEME = 'cap';
   const THEME_KEY = 'mcuHeroTheme';
+  const THEME_MANUAL_KEY = 'mcuHeroThemeManual';
   const LIGHT_KEY = 'mcuLightMode';
   const SOUND_KEY = 'mcuSound';
 
   /* ═══════════ APPLY THEME ═══════════ */
-  function applyTheme(key) {
-    if (!THEMES[key]) key = DEFAULT_THEME;
+  function applyTheme(key, isManual = false) {
+    if (!THEMES[key]) key = window.__mcuAdminDefaultTheme && THEMES[window.__mcuAdminDefaultTheme]
+      ? window.__mcuAdminDefaultTheme
+      : DEFAULT_THEME;
 
     // Remove old theme classes
     Array.from(document.body.classList).forEach(cls => {
@@ -49,14 +55,18 @@ import {
     const sub    = document.getElementById('themePosterSubtitle');
     if (poster && THEMES[key]) {
       poster.src = THEMES[key].poster;
-      poster.onerror = () => { poster.src = THEMES.stark.poster; };
+      poster.onerror = () => { poster.src = THEMES.cap.poster; };
     }
     if (title) title.textContent = THEMES[key].title;
     if (sub)   sub.textContent   = THEMES[key].sub;
 
     // Save
-    try { localStorage.setItem(THEME_KEY, key); } catch (e) {}
+    try {
+      localStorage.setItem(THEME_KEY, key);
+      if (isManual) localStorage.setItem(THEME_MANUAL_KEY, '1');
+    } catch (e) {}
   }
+  window.applyHeroTheme = applyTheme;
 
   /* ═══════════ LIGHT MODE ═══════════ */
   function toggleLightMode() {
@@ -186,16 +196,36 @@ import {
       const now = Date.now();
       let best = null;
       let hideDefault = false;
+      let adminDefaultTheme = '';
+      let customCategories = [];
       snap.forEach(d => {
         const t = d.data();
         if (d.id === 'default-settings' || t.isConfig) {
           hideDefault = !!t.hideDefault;
+          if (typeof t.defaultTheme === 'string' && THEMES[t.defaultTheme]) {
+            adminDefaultTheme = t.defaultTheme;
+          }
+          if (Array.isArray(t.customCategories)) {
+            customCategories = [...new Set(
+              t.customCategories.map(c => String(c || '').trim()).filter(Boolean)
+            )];
+          }
           return;
         }
         const ms = t.targetDate ? new Date(t.targetDate).getTime() : NaN;
         if (!Number.isFinite(ms) || ms <= now) return;
         if (!best || ms < best.ms) best = { ms, t };
       });
+
+      window.__mcuAdminDefaultTheme = adminDefaultTheme || DEFAULT_THEME;
+      window.__mcuCustomCategories = customCategories;
+      let isManual = false;
+      try { isManual = localStorage.getItem(THEME_MANUAL_KEY) === '1'; } catch (e) {}
+      if (!isManual && adminDefaultTheme && THEMES[adminDefaultTheme]) {
+        applyTheme(adminDefaultTheme, false);
+      }
+      document.dispatchEvent(new CustomEvent('config-updated'));
+
       if (!best) {
         if (section) section.style.display = hideDefault ? 'none' : '';
         countdownTarget = DEFAULT_TARGET;
@@ -290,18 +320,22 @@ import {
 
   /* ═══════════ INIT ═══════════ */
   function init() {
-    // Load saved theme
+    window.__mcuCustomCategories = window.__mcuCustomCategories || [];
+    // Load saved theme (migrate removed 'stark' theme to 'cap')
     let saved = DEFAULT_THEME;
-    try { saved = localStorage.getItem(THEME_KEY) || DEFAULT_THEME; } catch (e) {}
-    applyTheme(saved);
+    try {
+      saved = localStorage.getItem(THEME_KEY) || DEFAULT_THEME;
+      if (saved === 'stark' || !THEMES[saved]) saved = DEFAULT_THEME;
+    } catch (e) {}
+    applyTheme(saved, false);
 
     loadLightMode();
     loadSound();
 
-    // Theme buttons
+    // Theme buttons (user manual selection overrides admin default locally)
     document.querySelectorAll('[data-hero-theme]').forEach(btn => {
       btn.addEventListener('click', () => {
-        applyTheme(btn.dataset.heroTheme);
+        applyTheme(btn.dataset.heroTheme, true);
         playSound('click');
       });
     });

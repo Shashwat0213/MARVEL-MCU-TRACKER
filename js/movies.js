@@ -97,6 +97,7 @@ if (!db) {
         toText(m.cast).toLowerCase().includes(q) ||
         toText(m.genres).toLowerCase().includes(q) ||
         (m.phase || "").toLowerCase().includes(q) ||
+        (m.category || "").toLowerCase().includes(q) ||
         String(m.year || "").includes(q)
       );
     }
@@ -111,6 +112,13 @@ if (!db) {
       result = result.filter(m => m.type === "series");
     } else if (currentFilter === "special") {
       result = result.filter(m => m.type === "special");
+    } else if (currentFilter === "pre-mcu") {
+      result = result.filter(m =>
+        m.type === "pre-mcu" || (m.category || "").toLowerCase().includes("pre-mcu")
+      );
+    } else if (currentFilter.startsWith("cat:")) {
+      const targetCat = currentFilter.slice(4).trim().toLowerCase();
+      result = result.filter(m => (m.category || "").toLowerCase() === targetCat);
     } else if (currentFilter === "watched") {
       result = result.filter(m => watched[m.id]);
     } else if (currentFilter === "unwatched") {
@@ -274,7 +282,10 @@ if (!db) {
         ? "📺 WEB SERIES"
         : movie.type === "special"
           ? "⭐ SPECIAL"
-          : "🎬 MOVIE";
+          : movie.type === "pre-mcu"
+            ? "🛡️ PRE-MCU"
+            : "🎬 MOVIE";
+      const catBadge = movie.category ? ` • ${window.escapeHTML(movie.category).toUpperCase()}` : "";
       const importanceText = movie.importance ? ` • ${window.escapeHTML(movie.importance).toUpperCase()}` : "";
       const slotNum = parseSlot(movie.timelineSlot);
       const showSlot = slotNum < 9999 && movie.timelineSlot !== 999;
@@ -297,7 +308,7 @@ if (!db) {
         </div>
         <div class="movie-info">
           <h2 class="movie-title" ${isWatched ? 'style="text-decoration:line-through;opacity:0.6"' : ""}>${title}</h2>
-          <span class="movie-type-badge">${typeLabel}${importanceText}</span>
+          <span class="movie-type-badge">${typeLabel}${catBadge}${importanceText}</span>
           <div class="movie-meta">
             <span class="meta-item">📅 ${window.escapeHTML(String(releaseDate))}</span>
             <span class="meta-item rating">${rating}</span>
@@ -482,13 +493,29 @@ if (!db) {
     });
   }
 
-  document.querySelectorAll(".filter-btn").forEach(chip => {
-    chip.addEventListener("click", () => {
-      document.querySelectorAll(".filter-btn").forEach(c => c.classList.remove("active"));
-      chip.classList.add("active");
-      currentFilter = chip.dataset.filter || "all";
-      renderMovies();
-    });
+  function renderCustomCategoryChips() {
+    const container = $("customCategoryChips");
+    if (!container) return;
+    const cats = Array.isArray(window.__mcuCustomCategories) ? window.__mcuCustomCategories : [];
+    const filteredCats = cats.filter(c => c.toLowerCase() !== "pre-mcu");
+    container.innerHTML = filteredCats.map(cat => {
+      const fKey = "cat:" + cat;
+      const isAct = currentFilter.toLowerCase() === fKey.toLowerCase() ? " active" : "";
+      return `<button type="button" class="filter-btn${isAct}" data-filter="${window.escapeAttr(fKey)}">🏷️ ${window.escapeHTML(cat)}</button>`;
+    }).join("");
+  }
+
+  document.addEventListener("click", e => {
+    const chip = e.target.closest(".filter-btn");
+    if (!chip) return;
+    document.querySelectorAll(".filter-btn").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    currentFilter = chip.dataset.filter || "all";
+    renderMovies();
+  });
+
+  document.addEventListener("config-updated", () => {
+    renderCustomCategoryChips();
   });
 
   const sortSelect = $("sortSelect");
@@ -637,6 +664,33 @@ if (!db) {
         syncModalButtons();
       };
     }
+    const shareBtn = $("modalShareBtn");
+    if (shareBtn) {
+      shareBtn.onclick = async () => {
+        const deepUrl = `https://shashwat0213.github.io/MARVEL-MCU-TRACKER/?movie=${encodeURIComponent(movie.id)}`;
+        const ratingStr = movie.rating && Number(movie.rating) > 0 ? Number(movie.rating).toFixed(1) : "TBA";
+        const shareText = `⚡ ${movie.title || movie.id} (${movie.year || "TBA"})\n${movie.phase || "MCU"} • ⭐ ${ratingStr}\n\nOpen in MCU Tracker:\n${deepUrl}`;
+        try {
+          if (navigator.share) {
+            await navigator.share({
+              title: movie.title || "MCU Tracker",
+              text: shareText,
+              url: deepUrl
+            });
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+        try {
+          await navigator.clipboard.writeText(shareText);
+          if (window.showToast) window.showToast("🔗 Movie link copied to clipboard!", "ok");
+        } catch (e) {
+          window.prompt("Copy this movie link:", deepUrl);
+        }
+      };
+    }
+
     if (dropBtn) {
       dropBtn.onclick = () => {
         if (window.toggleDropped) window.toggleDropped(movie.id);
@@ -675,22 +729,62 @@ if (!db) {
     }
   });
 
+  /* ═══════════ DEEP LINK (?movie=<id>) ═══════════ */
+  function capturePendingDeepLink() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("movie");
+      if (id && id.trim()) {
+        sessionStorage.setItem("mcuPendingMovie", id.trim());
+      }
+    } catch (e) {}
+  }
+
+  function tryOpenPendingDeepLink(requireSession) {
+    let pendingId = "";
+    try { pendingId = sessionStorage.getItem("mcuPendingMovie") || ""; } catch (e) {}
+    if (!pendingId || !allMovies.length) return;
+
+    const target = allMovies.find(m => m.id === pendingId);
+    if (!target) return;
+
+    const hasVisited = (() => { try { return !!localStorage.getItem("mcuVisited"); } catch (e) { return false; } })();
+    const hasSession = !!(window.__mcuUser || window.__mcuUserRole === "guest" || hasVisited);
+
+    if (requireSession && !hasSession) {
+      const ls = $("loginScreen");
+      if (ls) ls.style.display = "flex";
+      if (window.showToast) window.showToast("🔐 Sign in (or continue as Guest) to open " + (target.title || "this movie") + "!", "ok");
+      return;
+    }
+
+    try { sessionStorage.removeItem("mcuPendingMovie"); } catch (e) {}
+    openMovieModal(target);
+  }
+
+  capturePendingDeepLink();
+
   /* ═══════════ PUBLIC API ═══════════ */
   window.MCU = window.MCU || {};
   window.MCU.reloadMovies = async () => {
     await loadMoviesFromFirestore();
     renderMovies();
+    tryOpenPendingDeepLink(false);
   };
   window.MCU.renderMovies = renderMovies;
   window.MCU.getMovies = () => allMovies;
 
   /* ═══════════ INIT — Load from Firestore only ═══════════ */
   (async () => {
+    renderCustomCategoryChips();
     await loadMoviesFromFirestore();
     renderMovies();
     document.dispatchEvent(new CustomEvent("movies-loaded"));
+    tryOpenPendingDeepLink(true);
   })();
 
+  document.addEventListener("user-logged-in", () => tryOpenPendingDeepLink(false));
+  document.addEventListener("guest-entered", () => tryOpenPendingDeepLink(false));
   document.addEventListener("tracker-updated", () => renderMovies({ inPlace: true }));
   document.addEventListener("movies-changed", () => window.MCU.reloadMovies());
 

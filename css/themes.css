@@ -2,24 +2,24 @@
    MCU TRACKER — PREMIUM MARVEL THEMES (VARIABLE-ONLY)
    ═══════════════════════════════════════════════════════════ */
 
-/* 1. STARK TECH (Iron Man / Default) */
-:root, body.theme-stark {
+/* 1. CAPTAIN AMERICA (Shield / Default) */
+:root, body.theme-cap {
   color-scheme: dark;
-  --primary: #fbbf24;
+  --primary: #3b82f6;
   --secondary: #ef4444;
-  --premium-accent: #fbbf24;
-  --premium-accent2: #fcd34d;
-  --premium-glow: rgba(251, 191, 36, 0.3);
-  --bg: #090a0f;
-  --bg-2: #12141d;
-  --card: #151822;
-  --card-2: #1a1e2b;
-  --text: #ffffff;
-  --text-dim: #9ca3af;
-  --muted: #9ca3af;
-  --border: #334155;
-  --grid-line: rgba(251, 191, 36, 0.05);
-  --gold: #fbbf24;
+  --premium-accent: #60a5fa;
+  --premium-accent2: #93c5fd;
+  --premium-glow: rgba(59, 130, 246, 0.32);
+  --bg: #070b14;
+  --bg-2: #0d1526;
+  --card: #111c33;
+  --card-2: #182745;
+  --text: #f8fafc;
+  --text-dim: #94a3b8;
+  --muted: #94a3b8;
+  --border: #2c436b;
+  --grid-line: rgba(59, 130, 246, 0.06);
+  --gold: #e2e8f0;
   --success: #10b981;
   --danger: #ef4444;
 }
@@ -146,6 +146,48 @@ body.theme-spiderverse {
   --border: #7f1d1d;
   --grid-line: rgba(239, 68, 68, 0.05);
   --gold: #fbbf24;
+  --success: #10b981;
+  --danger: #ef4444;
+}
+
+/* 8. DEADPOOL (Merc Crimson & Carbon) */
+body.theme-deadpool {
+  --primary: #e11d48;
+  --secondary: #1e293b;
+  --premium-accent: #f43f5e;
+  --premium-accent2: #fda4af;
+  --premium-glow: rgba(225, 29, 72, 0.35);
+  --bg: #090608;
+  --bg-2: #130b0e;
+  --card: #1b0f14;
+  --card-2: #27151c;
+  --text: #fff1f2;
+  --text-dim: #d6a4ae;
+  --muted: #d6a4ae;
+  --border: #6d1c30;
+  --grid-line: rgba(225, 29, 72, 0.06);
+  --gold: #fbbf24;
+  --success: #10b981;
+  --danger: #ef4444;
+}
+
+/* 9. LOKI (TVA Time-Gold & Emerald) */
+body.theme-loki {
+  --primary: #10b981;
+  --secondary: #f59e0b;
+  --premium-accent: #eab308;
+  --premium-accent2: #fde047;
+  --premium-glow: rgba(234, 179, 8, 0.3);
+  --bg: #060d0b;
+  --bg-2: #0c1a15;
+  --card: #10241d;
+  --card-2: #163228;
+  --text: #ecfdf5;
+  --text-dim: #a7f3d0;
+  --muted: #6ee7b7;
+  --border: #1e5240;
+  --grid-line: rgba(234, 179, 8, 0.06);
+  --gold: #facc15;
   --success: #10b981;
   --danger: #ef4444;
 }

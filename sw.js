@@ -2,13 +2,15 @@
    MCU TRACKER — SERVICE WORKER (Proper PWA Caching)
    ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'mcu-tracker-v13';
+const CACHE_NAME = 'mcu-tracker-v14';
 const SDK_CACHE = 'mcu-tracker-sdk-v1';
 const IMAGE_CACHE = 'mcu-tracker-images-v1';
 const MAX_IMAGE_ENTRIES = 150;
 const STATIC_ASSETS = [
   "./",
   "./index.html",
+  "./download.html",
+  "./og-preview.jpg",
   "./manifest.json",
   "./mcu_tracker_icon_192x192.png",
   "./mcu_tracker_icon_512x512.png",

@@ -53,6 +53,9 @@ if (!auth || !db) {
   let usersCache = [];
   let editingMovieId = null; // original Firestore doc id while editing a catalog item
   let editingTimerId = null; // original Firestore doc id while editing a timer
+  let adminDefaultTheme = "cap";
+  let adminCustomCategories = [];
+  let timerTmdbFetchSeq = 0;
 
   async function isAdmin(user) {
     if (!user) return false;
@@ -382,6 +385,7 @@ if (!auth || !db) {
       id,
       title,
       type: val("mType") || "movie",
+      category: val("mCategory"),
       year,
       releaseDate: val("mReleaseDate"),
       rating,
@@ -446,7 +450,7 @@ if (!auth || !db) {
   }
 
   function clearMovieForm() {
-    ["mId","mTitle","mYear","mReleaseDate","mRating","mRuntime","mPhase","mSlot",
+    ["mId","mTitle","mCategory","mYear","mReleaseDate","mRating","mRuntime","mPhase","mSlot",
      "mPoster","mBackdrop","mTrailer","mDownload","mWatchUrl",
      "mDescription","mCast","mGenres","tmdbQuery"].forEach(id => {
       const el = $(id); if (el) el.value = "";
@@ -491,7 +495,7 @@ if (!auth || !db) {
           ${thumbSrc ? `<img class="admin-row-thumb" src="${esc(thumbSrc)}" onerror="this.style.display='none'" alt="">` : ""}
           <div class="admin-row-text">
             <b>${esc(x.title || x.id)}</b>
-            <small>${esc(x.type || "movie")} • Slot ${slot < 999 ? slot : "?"} • ${badge}</small>
+            <small>${esc(x.type || "movie")}${x.category ? " • " + esc(x.category) : ""} • Slot ${slot < 999 ? slot : "?"} • ${badge}</small>
           </div>
         </div>
         <div class="admin-row-actions">
@@ -539,6 +543,7 @@ if (!auth || !db) {
       set("mId", x.id);
       set("mTitle", x.title);
       set("mType", x.type || "movie");
+      set("mCategory", x.category || "");
       set("mYear", x.year);
       set("mReleaseDate", x.releaseDate);
       set("mRating", x.rating);
@@ -625,13 +630,180 @@ if (!auth || !db) {
   }
 
   function clearTimerForm() {
-    ["timerTitle", "timerDate", "timerPoster", "timerSubtitle"].forEach(id => {
+    ["timerTitle", "timerDate", "timerPoster", "timerSubtitle", "timerTmdbQuery"].forEach(id => {
       const el = $(id); if (el) el.value = "";
     });
+    const tRes = $("timerTmdbResults"); if (tRes) tRes.innerHTML = "";
     const statusEl = $("timerStatus"); if (statusEl) statusEl.textContent = "";
     editingTimerId = null;
     updateTimerFormMode("");
     updateTimerDatePreview();
+  }
+
+  function updateCategoryDatalist() {
+    const dl = $("categoryOptions");
+    if (!dl) return;
+    const allCats = [...new Set(["PRE-MCU", ...adminCustomCategories])];
+    dl.innerHTML = allCats.map(c => `<option value="${esc(c)}">`).join("");
+  }
+
+  function renderAdminConfigControls() {
+    const themeSel = $("adminDefaultThemeSelect");
+    if (themeSel && adminDefaultTheme) themeSel.value = adminDefaultTheme;
+
+    const listEl = $("customCategoriesList");
+    if (listEl) {
+      if (!adminCustomCategories.length) {
+        listEl.innerHTML = "<p style='opacity:0.65;font-size:0.8rem'>No custom categories yet (PRE-MCU is built-in). Add one like X-Men, Sony-Verse, or Defenders.</p>";
+      } else {
+        listEl.innerHTML = adminCustomCategories.map(cat => `
+          <div class="admin-row" style="margin-bottom:6px">
+            <div class="admin-row-content"><div class="admin-row-text"><b>🏷️ ${esc(cat)}</b></div></div>
+            <div class="admin-row-actions">
+              <button type="button" class="danger" data-cat-delete="${esc(cat)}">🗑️</button>
+            </div>
+          </div>`).join("");
+        listEl.querySelectorAll("[data-cat-delete]").forEach(btn => {
+          btn.onclick = () => deleteCustomCategory(btn.dataset.catDelete);
+        });
+      }
+    }
+    updateCategoryDatalist();
+  }
+
+  async function saveDefaultTheme() {
+    const themeSel = $("adminDefaultThemeSelect");
+    const key = themeSel ? themeSel.value : "cap";
+    try {
+      await requireAdmin();
+      await setDoc(doc(db, "timers", TIMER_CONFIG_ID), {
+        isConfig: true,
+        defaultTheme: key,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      adminDefaultTheme = key;
+      window.__mcuAdminDefaultTheme = key;
+      document.dispatchEvent(new CustomEvent("timers-changed"));
+      adminToast(`✓ Global default theme set to ${key}`);
+    } catch (e) {
+      console.error(e);
+      adminToast(e.message, true);
+    }
+  }
+
+  async function addCustomCategory() {
+    const inp = $("newCategoryInput");
+    const raw = inp ? inp.value.trim() : "";
+    if (!raw) { adminToast("Enter a category name.", true); return; }
+    if (adminCustomCategories.some(c => c.toLowerCase() === raw.toLowerCase())) {
+      adminToast("Category already exists.", true);
+      return;
+    }
+    try {
+      await requireAdmin();
+      const nextCats = [...adminCustomCategories, raw];
+      await setDoc(doc(db, "timers", TIMER_CONFIG_ID), {
+        isConfig: true,
+        customCategories: nextCats,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      adminCustomCategories = nextCats;
+      window.__mcuCustomCategories = nextCats;
+      if (inp) inp.value = "";
+      renderAdminConfigControls();
+      document.dispatchEvent(new CustomEvent("config-updated"));
+      document.dispatchEvent(new CustomEvent("timers-changed"));
+      adminToast(`✓ Category "${raw}" added`);
+    } catch (e) {
+      console.error(e);
+      adminToast(e.message, true);
+    }
+  }
+
+  async function deleteCustomCategory(catName) {
+    if (!confirm(`Delete custom category "${catName}"?`)) return;
+    try {
+      await requireAdmin();
+      const nextCats = adminCustomCategories.filter(c => c !== catName);
+      await setDoc(doc(db, "timers", TIMER_CONFIG_ID), {
+        isConfig: true,
+        customCategories: nextCats,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      adminCustomCategories = nextCats;
+      window.__mcuCustomCategories = nextCats;
+      renderAdminConfigControls();
+      document.dispatchEvent(new CustomEvent("config-updated"));
+      document.dispatchEvent(new CustomEvent("timers-changed"));
+      adminToast(`🗑️ Category "${catName}" removed`);
+    } catch (e) {
+      console.error(e);
+      adminToast(e.message, true);
+    }
+  }
+
+  async function timerTmdbSearch() {
+    const type = ($("timerTmdbType") && $("timerTmdbType").value) || "movie";
+    const queryText = $("timerTmdbQuery") ? $("timerTmdbQuery").value.trim() : "";
+    if (!queryText) { adminToast("Type a title to search TMDB.", true); return; }
+
+    const resultsEl = $("timerTmdbResults");
+    const seq = ++timerTmdbFetchSeq;
+    if (resultsEl) resultsEl.innerHTML = "<p style='padding:12px;opacity:0.7'>Searching TMDB…</p>";
+
+    try {
+      const res = await fetch(`${RENDER_BACKEND_URL}/api/tmdb/search?type=${encodeURIComponent(type)}&query=${encodeURIComponent(queryText)}`, {
+        headers: await authHeaders(),
+        signal: AbortSignal.timeout(65000)
+      });
+      if (seq !== timerTmdbFetchSeq) return;
+      if (!res.ok) throw new Error("Server error: " + res.status);
+      const data = await res.json();
+      const results = (data.results || []).slice(0, 12);
+      if (!results.length) {
+        if (resultsEl) resultsEl.innerHTML = "<p style='padding:12px;opacity:0.7'>No results.</p>";
+        return;
+      }
+      if (resultsEl) {
+        resultsEl.innerHTML = results.map(r => {
+          const poster = r.poster_path
+            ? "https://image.tmdb.org/t/p/w300" + r.poster_path
+            : "https://placehold.co/300x450/0d1422/00e5ff?text=No+Poster";
+          const rDate = r.release_date || r.first_air_date || "";
+          return `<div class="tmdb-result" data-timer-tmdb-id="${esc(r.id)}" data-timer-tmdb-date="${esc(rDate)}" data-timer-tmdb-poster="${esc(r.poster_path ? "https://image.tmdb.org/t/p/w500" + r.poster_path : "")}" data-timer-tmdb-title="${esc(r.title || r.name || "")}">
+            <img src="${esc(poster)}" alt="${esc(r.title || r.name || "")}">
+            <div class="tmdb-result-info">
+              <b>${esc(r.title || r.name || "")}</b>
+              <small>${esc(rDate || "TBA")} • ⭐ ${(Number(r.vote_average) || 0).toFixed(1)}</small>
+            </div>
+          </div>`;
+        }).join("");
+
+        resultsEl.querySelectorAll(".tmdb-result").forEach(card => {
+          card.addEventListener("click", () => {
+            const titleEl = $("timerTitle");
+            const dateEl = $("timerDate");
+            const posterEl = $("timerPoster");
+            const subEl = $("timerSubtitle");
+            if (titleEl) titleEl.value = card.dataset.timerTmdbTitle || "";
+            if (posterEl) posterEl.value = card.dataset.timerTmdbPoster || "";
+            if (dateEl && card.dataset.timerTmdbDate) {
+              dateEl.value = card.dataset.timerTmdbDate + "T00:00";
+            }
+            if (subEl && !subEl.value.trim()) {
+              subEl.value = type === "tv" ? "UPCOMING SERIES" : "UPCOMING MOVIE";
+            }
+            updateTimerDatePreview();
+            adminToast("✓ Timer auto-filled from TMDB!");
+          });
+        });
+      }
+    } catch (e) {
+      if (seq !== timerTmdbFetchSeq) return;
+      console.error(e);
+      adminToast(e.message, true);
+      if (resultsEl) resultsEl.innerHTML = `<p style="color:var(--danger);padding:12px">${esc(e.message)}</p>`;
+    }
   }
 
   function updateDefaultToggleUI() {
@@ -673,16 +845,27 @@ if (!auth || !db) {
       const snap = await getDocs(collection(db, "timers"));
       const timers = [];
       defaultCountdownHidden = false;
+      adminDefaultTheme = "cap";
+      adminCustomCategories = [];
       snap.forEach(d => {
         const data = d.data();
         if (d.id === TIMER_CONFIG_ID || data.isConfig) {
           defaultCountdownHidden = !!data.hideDefault;
+          if (typeof data.defaultTheme === "string" && data.defaultTheme) {
+            adminDefaultTheme = data.defaultTheme;
+          }
+          if (Array.isArray(data.customCategories)) {
+            adminCustomCategories = [...new Set(
+              data.customCategories.map(c => String(c || "").trim()).filter(Boolean)
+            )];
+          }
           return;
         }
         timers.push({ id: d.id, ...data });
       });
 
       updateDefaultToggleUI();
+      renderAdminConfigControls();
       if (!listEl) return;
 
       const now = Date.now();
@@ -1044,6 +1227,29 @@ if (!auth || !db) {
 
   const toggleDefaultBtn = $("toggleDefaultTimerBtn");
   if (toggleDefaultBtn) toggleDefaultBtn.addEventListener("click", toggleDefaultCountdown);
+
+  const timerTmdbSearchBtn = $("timerTmdbSearch");
+  if (timerTmdbSearchBtn) timerTmdbSearchBtn.addEventListener("click", timerTmdbSearch);
+
+  const timerTmdbQueryInput = $("timerTmdbQuery");
+  if (timerTmdbQueryInput) {
+    timerTmdbQueryInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); timerTmdbSearch(); }
+    });
+  }
+
+  const saveDefaultThemeBtn = $("adminSaveDefaultTheme");
+  if (saveDefaultThemeBtn) saveDefaultThemeBtn.addEventListener("click", saveDefaultTheme);
+
+  const addCatBtn = $("addCategoryBtn");
+  if (addCatBtn) addCatBtn.addEventListener("click", addCustomCategory);
+
+  const newCatInput = $("newCategoryInput");
+  if (newCatInput) {
+    newCatInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); addCustomCategory(); }
+    });
+  }
 
   const userSearch = $("userSearch");
   if (userSearch) userSearch.addEventListener("input", renderUsers);

@@ -14,11 +14,11 @@
   <a href="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/">
     <img src="https://img.shields.io/badge/LIVE_WEBSITE-OPEN_NOW-E62429?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Live Website">
   </a>
-  <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk">
-    <img src="https://img.shields.io/badge/DOWNLOAD_ANDROID_APK-v1.5.1-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK v1.5.1">
+  <a href="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/download.html">
+    <img src="https://img.shields.io/badge/DOWNLOAD_ANDROID_APK-v1.6.0-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Download Android APK v1.6.0">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER/releases/latest">
-    <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.5.1-7C3AED?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release">
+    <img src="https://img.shields.io/badge/LATEST_RELEASE-v1.6.0-7C3AED?style=for-the-badge&logo=github&logoColor=white" alt="Latest Release">
   </a>
 </p>
 
@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.5.1-E62429?style=flat-square" alt="Version 1.5.1">
+  <img src="https://img.shields.io/badge/Version-1.6.0-E62429?style=flat-square" alt="Version 1.6.0">
   <img src="https://img.shields.io/badge/Web-PWA-0EA5E9?style=flat-square" alt="Web PWA">
   <img src="https://img.shields.io/badge/Android-Kotlin_%2B_Compose-3DDC84?style=flat-square" alt="Android Kotlin Compose">
   <img src="https://img.shields.io/badge/Refresh_Rate-90Hz_%2F_120Hz-FBBF24?style=flat-square" alt="90Hz / 120Hz">
@@ -46,7 +46,7 @@
 
 **MCU Tracker** is a cinematic, sci-fi inspired **Web PWA** and **Native Android Application** built for Marvel fans who want to organize, track, and complete their entire Marvel Cinematic Universe journey — synced seamlessly across devices using the same Firebase account.
 
-From story-order timelines and live release countdowns to real-time cloud tracking, in-app movie downloads, and a complete 6-tab Master Admin Control Center, everything works together in one unified ecosystem.
+From story-order timelines and live release countdowns to real-time cloud tracking, ultra-fast 8x in-app movie downloads, rich share deep links, and a complete 6-tab Master Admin Control Center, everything works together in one unified ecosystem.
 
 ---
 
@@ -56,8 +56,8 @@ From story-order timelines and live release countdowns to real-time cloud tracki
   <a href="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/">
     <img src="https://img.shields.io/badge/OPEN-WEB_APP-E62429?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Open Web App">
   </a>
-  <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk">
-    <img src="https://img.shields.io/badge/GET_APK-ANDROID_v1.5.1_(~18_MB)-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Get Android APK">
+  <a href="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/download.html">
+    <img src="https://img.shields.io/badge/GET_APK-ANDROID_v1.6.0_(~18_MB)-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Get Android APK">
   </a>
   <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER/releases/latest">
     <img src="https://img.shields.io/badge/VIEW-RELEASE_NOTES-6366F1?style=for-the-badge&logo=rocket&logoColor=white" alt="View Release Notes">
@@ -71,49 +71,49 @@ From story-order timelines and live release countdowns to real-time cloud tracki
 
 ## ✨ Platform Comparison (Web vs Native Android)
 
-| Feature | 🌐 Web App (PWA) | 📱 Native Android (`v1.5.1`) |
+| Feature | 🌐 Web App (PWA) | 📱 Native Android (`v1.6.0`) |
 | --- | :---: | :---: |
-| 7 Hero Themes + Dark / Light Mode + Orbitron Font | ✅ | ✅ |
+| 9 Hero Themes (Cap, Deadpool, Loki TVA, Doomsday & more) + Admin Default | ✅ | ✅ |
+| Rich Share Deep Links (`?movie=<id>`) + Open Graph Preview Banner | ✅ | ✅ |
+| `PRE-MCU` & Admin Custom Categories + Surfaced `Unwatched` Filter | ✅ | ✅ |
 | Email / Password + Guest Mode | ✅ | ✅ |
 | Native Google Sign-In (Same Firebase UID) | ✅ Popup | ✅ Credential Manager |
-| Real-Time Two-Way Sync + Offline Cache | ✅ | ✅ SQLite Persistence |
+| Real-Time Two-Way Sync + Offline Cache + Detailed Sync Diagnostics | ✅ | ✅ SQLite Persistence |
 | 90Hz / 120Hz High-Refresh Optimized Scrolling | ✅ | ✅ Release APK + ART Profile |
 | Bottom Navigation (Home · Catalog · Downloads · Settings) | — | ✅ |
-| Fast 4x Resumable Downloader + Pause / Resume / Speed / ETA | — | ✅ |
-| Built-in MX-Style Video Player (Gestures, Subtitles, 200% Boost) | — | ✅ |
+| Max-Speed **8x** Resumable Downloader + Save to App / Phone / Both | — | ✅ |
+| Built-in MX-Style Video Player (Pinch Zoom, Fit/Crop, Multi-Audio, Boost) | — | ✅ |
 | Trailers in Native YouTube App | — | ✅ |
 | In-App "Update Now" OTA Checker & Installer | — | ✅ |
 | Notifications (Downloads, New Movies, Timer Updates) | — | ✅ |
-| Haptic Feedback, Share Sheet & Scroll-to-Top FAB | — | ✅ |
-| 6-Tab Master Admin Control Center + TMDB Auto-Fill | ✅ | ✅ |
+| 6-Tab Master Admin Control Center + TMDB Search (Movies & Timers) | ✅ | ✅ |
 
 ---
 
 ## 🌐 Website Features (PWA)
 
-- **7 Cinematic Hero Themes + Light Mode** — Stark Tech, Asgard, Hulk Smash, Wakanda, Sanctum, Doomsday & Spider-Verse with glowing `Orbitron` typography and dynamic theme poster strip.
+- **9 Cinematic Hero Themes + Light Mode** — Cap Shield (default), Asgard, Hulk Smash, Wakanda, Sanctum, Doomsday (official poster), Spider-Verse, Deadpool & Loki TVA — plus Admin global default theme control.
+- **Rich Share Links & OG Previews** — Share any movie with a direct `?movie=<id>` deep link and branded preview banner (`og-preview.jpg`) on both the main website and dedicated `download.html` APK landing page.
+- **Smart Catalog & Custom Collections** — `Unwatched` surfaced right next to `All`, plus built-in `PRE-MCU` and Admin-created custom categories (`X-Men`, `Sony-Verse`, etc.).
 - **Personal Command Center** — Greeting with editable display name, avatar, Watched / Favorites / Remaining mini stats, journey progress bar, and **Recommended Next** card.
-- **Smart Catalog & Timeline** — Instant search (title, cast, genre, phase, year), filter chips (`All`, `Movies`, `Series`, `Specials`, `Watched`, `Unwatched`, `Favorites`, `Dropped`), natural sorting (`Story Order`, `Title`, `Year`, `Rating`, `Phase`), and published-only Firestore querying.
-- **Rich Movie Modal** — Backdrop preview, metadata chips, cast, genres, Trailer, Watch Now, Download, Mark Watched, Favorite, and Drop controls.
-- **Live Release Countdown** — Dynamic IST countdown powered by Admin Timers with fallback Doomsday countdown toggle (`timers/default-settings`).
+- **Live Release Countdown** — Dynamic IST countdown powered by Admin Timers with **TMDB Auto-Fill Search** and fallback Doomsday toggle (`timers/default-settings`).
 - **One-Tap APK Download** — Always-visible emerald **Install App** button in the top header directly linked to the latest native Android release.
-- **PWA Offline Support** — Service Worker (`mcu-tracker-v13`) caching static assets, SDKs, and posters for fast repeat visits.
+- **PWA Offline Support** — Service Worker (`mcu-tracker-v14`) caching static assets, SDKs, and posters for fast repeat visits.
 
 ---
 
-## 📱 Native Android App Features (`v1.5.1`)
+## 📱 Native Android App Features (`v1.6.0`)
 
 - **Ultra-Smooth 90Hz / 120Hz Performance** — Built as an optimized **Release APK (~18 MB)** with ART baseline profiles, high-refresh-rate `preferredDisplayModeId`, custom Coil image cache (25% RAM + 150 MB disk), downsampled posters, `@Immutable` models, and memoized filtering.
-- **Built-in MX Player–Style Video Player (`Media3 / ExoPlayer`)** — Immersive fullscreen landscape, **horizontal swipe to seek** with live delta preview, **left vertical swipe brightness**, **right vertical swipe volume + 200% audio boost**, double-tap `-10s / +10s` & Play/Pause, **embedded & external `.srt/.vtt/.ass` subtitles**, dual-audio track switcher, playback speed (`0.5x–2.0x`), aspect ratio (`Fit/Crop/Stretch/16:9`), screen lock, resume position memory, and local phone video picker.
-- **Same Iconic Design + Native Feel** — Preserves the website's `Orbitron` font, exact theme palettes, glowing accents, countdown card, and visual identity with a clean **4-tab native bottom navigation bar**:
-  - **Home** — Hero card, live IST countdown, V3 Dashboard, Recommended Next, 7-theme switcher & poster strip.
-  - **Catalog** — Fast 2-column grid, search, filter chips, sort dropdown, pull-to-refresh & **Scroll-to-Top FAB**.
-  - **Downloads** — High-speed **4x parallel resumable downloader** with live active badge, `MB/s` speed, ETA, progress bar (`%`), real **Pause / Resume / Retry / Cancel** controls, foreground notification actions, and tap-to-open completed files.
-  - **Settings** — Account card, Sync / Logout, **Check for Updates** (OTA), Master Admin button (admins only), Notifications toggle (Android 13+ permission), Sound Effects, Light Mode, Hero Themes, Feedback, Clear Cache (with live size), Reset Tracker & App Version.
-- **In-App "Update Now" OTA Auto-Updater** — Automatically detects new GitHub releases on launch (and manually in Settings), shows release notes, downloads the APK at full speed, and launches Android's native installer in-place.
+- **Built-in MX Player–Style Video Player (`Media3 / ExoPlayer`)** — Immersive fullscreen `TextureView`, **pinch-to-zoom (`50%–300%`)**, `Normal (Fit) / Crop / Stretch`, **multi-language audio track picker** (`Hindi`, `English`, etc.), **horizontal swipe to seek**, **left brightness / right volume + 200% boost**, double-tap `-10s / +10s`, external `.srt/.vtt/.ass` subtitles, speed (`0.5x–2.0x`), resume memory, and local video picker.
+- **Same Iconic Design + Native Feel** — Preserves the website's `Orbitron` font, 9 hero themes, glowing accents, countdown card, and visual identity with a clean **4-tab native bottom navigation bar**:
+  - **Home** — Hero card, live IST countdown, V3 Dashboard, Recommended Next, 9-theme switcher & poster strip.
+  - **Catalog** — Fast 2-column grid, search, surfaced `Unwatched` + `PRE-MCU` + custom category chips, sort dropdown, pull-to-refresh & **Scroll-to-Top FAB**.
+  - **Downloads** — Max-speed **8x parallel resumable downloader** (auto-fallback `8→4→2→1`), `App Only / Phone Storage / Both` save mode, Move-to-Phone to free space, real Delete/Orphan cleaner, `MB/s` speed, ETA, Pause / Resume / Retry / Cancel.
+  - **Settings** — Account card, Sync diagnostics & Retry, Share App Download Link (OG preview), **Check for Updates** (OTA), Master Admin button, Notifications toggle, Sound Effects, Light Mode, Hero Themes, Feedback, Clear Cache, Reset Tracker & App Version.
+- **Rich Deep Links & In-App OTA** — Opening shared `?movie=<id>` links opens the app/website directly (prompting sign-in if logged out, then jumping right to that movie). Automatic **Update Now** OTA checker detects new GitHub releases and installs in-place.
 - **Native YouTube Trailers** — Trailer links launch directly in the **original YouTube app** (with browser fallback), while Watch & Download links stay inside the in-app WebView browser.
 - **Native Google Login & Two-Way Sync** — Android **Credential Manager + Firebase Auth SDK** connects to the exact same Firebase project and UID as the website. Real-time Firestore `addSnapshotListener` syncs ticks instantly both ways, with SQLite offline persistence and automatic reconnect sync.
-- **Smart Alerts & Native Polish** — Notifications for completed downloads, newly published movies & countdown updates (plus FCM topic `mcu-updates` client support), haptic feedback, native **Share Movie** sheet, Android 12+ SplashScreen, live offline banner, crisp high-res adaptive icon, and full Back-button navigation history.
 
 ---
 
@@ -144,11 +144,11 @@ Accessible only to authorized admin accounts across **6 dedicated tabs**:
 
 ## 📲 Installation Guide
 
-### 🤖 Native Android App (`v1.2.0` — Recommended)
+### 🤖 Native Android App (`v1.6.0` — Recommended)
 
 <p>
-  <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk">
-    <img src="https://img.shields.io/badge/STEP_1-DOWNLOAD_APK_(v1.2.0)-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
+  <a href="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/download.html">
+    <img src="https://img.shields.io/badge/STEP_1-DOWNLOAD_APK_(v1.6.0)-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Download APK">
   </a>
 </p>
 
@@ -174,22 +174,24 @@ Accessible only to authorized admin accounts across **6 dedicated tabs**:
 
 ```text
 MARVEL-MCU-TRACKER/
-├── index.html                        # Main web app shell & UI modals
+├── index.html                        # Main web app shell, OG tags & UI modals
+├── download.html                     # Branded Android APK landing page (OG preview)
+├── og-preview.jpg                    # 1200x630 Open Graph preview banner
 ├── manifest.json                     # PWA manifest
-├── sw.js                             # Service Worker (v13)
+├── sw.js                             # Service Worker (v14)
 ├── apple-touch-icon.png
 ├── mcu_tracker_icon_*.png            # Web & PWA icons
 ├── css/
 │   ├── style.css                     # Core responsive styling
-│   ├── themes.css                    # 7 Marvel themes + Light Mode
+│   ├── themes.css                    # 9 Marvel themes (Cap, Deadpool, Loki TVA...) + Light Mode
 │   └── animations.css                # Cinematic transitions & glow
 ├── js/
 │   ├── firebase.js                   # Firebase initialization & helpers
-│   ├── theme.js                      # Themes, sound FX & live IST countdown
+│   ├── theme.js                      # Themes, global default, custom categories & IST countdown
 │   ├── auth.js                       # Email, Google Sign-In & Guest Mode
-│   ├── movies.js                     # Published catalog, search, filter & sort
+│   ├── movies.js                     # Published catalog, PRE-MCU, share deep links & sorting
 │   ├── tracker.js                    # Watched / Favorites / Dropped sync
-│   └── admin.js                      # 6-tab Master Admin Control Center
+│   └── admin.js                      # 6-tab Master Admin Control Center + TMDB timers
 └── backend/
     ├── package.json
     └── server.js                     # TMDB API proxy & CORS guard
@@ -248,7 +250,7 @@ node server.js
   <a href="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/">
     <img src="https://img.shields.io/badge/🚀_LAUNCH_WEB_APP-E62429?style=for-the-badge" alt="Launch Web App">
   </a>
-  <a href="https://github.com/Shashwat0213/MARVEL-MCU-TRACKER-ANDROID/releases/download/debug-latest/marvel-mcu-tracker-debug.apk">
+  <a href="https://shashwat0213.github.io/MARVEL-MCU-TRACKER/download.html">
     <img src="https://img.shields.io/badge/🤖_DOWNLOAD_ANDROID_APP-10B981?style=for-the-badge&logo=android&logoColor=white" alt="Download Android App">
   </a>
 </p>
